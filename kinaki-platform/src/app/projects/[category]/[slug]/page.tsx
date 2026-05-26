@@ -1,13 +1,11 @@
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import type { Metadata } from 'next'
 import { prisma } from '@/lib/db'
 import { parseJsonArray } from '@/lib/utils'
 import { EditControl } from '@/components/admin/EditControl'
-
-const ProjectGallery = dynamic(() => import('@/components/map/ProjectGallery'), { ssr: false })
+import ProjectGallery from '@/components/map/ProjectGallery'
 
 interface Props {
   params: Promise<{ category: string; slug: string }>
