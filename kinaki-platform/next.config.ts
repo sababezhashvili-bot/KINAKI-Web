@@ -7,6 +7,7 @@ const nextConfig: any = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  transpilePackages: ['@photo-sphere-viewer/core'],
 };
 
 export default nextConfig;

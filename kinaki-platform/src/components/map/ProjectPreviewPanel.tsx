@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
+import { MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface Project {
@@ -17,6 +18,11 @@ interface Project {
   city: string
   country: string
   year: number
+  latitude?: number
+  longitude?: number
+  area?: string
+  landArea?: number
+  buildingArea?: number
 }
 
 interface ProjectPreviewPanelProps {
@@ -96,6 +102,23 @@ export default function ProjectPreviewPanel({ project, onClose }: ProjectPreview
             </div>
           </div>
 
+          {/* Mini Map */}
+          {project.latitude && project.longitude && (
+            <div className="h-36 relative bg-stone-100 shrink-0 overflow-hidden border-t border-stone-100">
+              <img
+                src={`https://api.mapbox.com/styles/v1/mapbox/light-v11/static/pin-s+171717(${project.longitude},${project.latitude})/${project.longitude},${project.latitude},14,0/400x144@2x?access_token=${process.env.NEXT_PUBLIC_MAPBOX_TOKEN}`}
+                alt="Project location"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute bottom-2 left-3 flex items-center gap-1.5 bg-white/90 px-2 py-1 shadow-sm">
+                <MapPin size={10} className="text-stone-700" />
+                <span className="text-[9px] uppercase tracking-widest text-stone-600">
+                  {project.city}, {project.country}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Content */}
           <div className="flex-1 p-7 flex flex-col overflow-y-auto">
             <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-2">
@@ -106,11 +129,35 @@ export default function ProjectPreviewPanel({ project, onClose }: ProjectPreview
               {project.title}
             </h2>
 
-            <p className="text-[13px] text-stone-500 leading-relaxed mb-auto">
+            <p className="text-[13px] text-stone-500 leading-relaxed mb-4">
               {project.shortDesc}
             </p>
 
-            <div className="pt-7">
+            {/* Quick stats */}
+            {(project.landArea || project.buildingArea || project.area) && (
+              <div className="flex gap-4 border-t border-stone-50 pt-4 mb-auto">
+                {project.landArea && (
+                  <div>
+                    <p className="text-[9px] uppercase tracking-widest text-stone-400">Land</p>
+                    <p className="text-[12px] text-stone-700 font-medium">{project.landArea} m²</p>
+                  </div>
+                )}
+                {project.buildingArea && (
+                  <div>
+                    <p className="text-[9px] uppercase tracking-widest text-stone-400">Building</p>
+                    <p className="text-[12px] text-stone-700 font-medium">{project.buildingArea} m²</p>
+                  </div>
+                )}
+                {!project.landArea && !project.buildingArea && project.area && (
+                  <div>
+                    <p className="text-[9px] uppercase tracking-widest text-stone-400">Area</p>
+                    <p className="text-[12px] text-stone-700 font-medium">{project.area}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="pt-6">
               <button
                 onClick={() =>
                   router.push(`/projects/${project.categorySlug}/${project.slug}`)

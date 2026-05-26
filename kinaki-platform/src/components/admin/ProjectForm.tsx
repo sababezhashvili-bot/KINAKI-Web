@@ -27,10 +27,16 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
     country: initialData?.country || 'Georgia',
     client: initialData?.client || '',
     area: initialData?.area || '',
+    landArea: initialData?.landArea || '',
+    buildingArea: initialData?.buildingArea || '',
+    designDate: initialData?.designDate
+      ? new Date(initialData.designDate).toISOString().split('T')[0]
+      : '',
+    locationAddress: initialData?.locationAddress || '',
     status: initialData?.status || 'draft',
     coverImage: initialData?.coverImage || '',
     featured: initialData?.featured || false,
-    latitude: initialData?.latitude ?? initialData?.pin?.lat ?? 42.1, // Fallback to a valid default if null
+    latitude: initialData?.latitude ?? initialData?.pin?.lat ?? 42.1,
     longitude: initialData?.longitude ?? initialData?.pin?.lng ?? 44.2,
   })
 
@@ -156,17 +162,52 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
 
         <div className="grid md:grid-cols-3 gap-8">
           <div className="space-y-2">
-            <label className="text-[10px] uppercase tracking-widest text-stone-500">Area (m²)</label>
+            <label className="text-[10px] uppercase tracking-widest text-stone-500">Land Area (m²)</label>
             <input
-              name="area"
-              value={formData.area}
+              type="number"
+              name="landArea"
+              value={formData.landArea}
+              onChange={handleChange}
+              className="w-full bg-stone-50 border-none p-4 text-[14px] font-light outline-none focus:ring-1 focus:ring-stone-900"
+              placeholder="e.g. 500"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase tracking-widest text-stone-500">Building Area (m²)</label>
+            <input
+              type="number"
+              name="buildingArea"
+              value={formData.buildingArea}
               onChange={handleChange}
               className="w-full bg-stone-50 border-none p-4 text-[14px] font-light outline-none focus:ring-1 focus:ring-stone-900"
               placeholder="e.g. 250"
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] uppercase tracking-widest text-stone-500">Year</label>
+            <label className="text-[10px] uppercase tracking-widest text-stone-500">Total Area (m²)</label>
+            <input
+              name="area"
+              value={formData.area}
+              onChange={handleChange}
+              className="w-full bg-stone-50 border-none p-4 text-[14px] font-light outline-none focus:ring-1 focus:ring-stone-900"
+              placeholder="e.g. 750"
+            />
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-8">
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase tracking-widest text-stone-500">Design Date</label>
+            <input
+              type="date"
+              name="designDate"
+              value={formData.designDate}
+              onChange={handleChange}
+              className="w-full bg-stone-50 border-none p-4 text-[14px] font-light outline-none focus:ring-1 focus:ring-stone-900"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase tracking-widest text-stone-500">Year (Completion)</label>
             <input
               type="number"
               name="year"
@@ -211,12 +252,31 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
 
       {/* Location & Pin Section */}
       <section className="bg-white border border-stone-100 p-10 space-y-8">
-        <PinManager 
-          initialLat={formData.latitude} 
-          initialLng={formData.longitude} 
+        <PinManager
+          initialLat={formData.latitude}
+          initialLng={formData.longitude}
           allProjects={allProjects}
-          onLocationSelect={(lat, lng) => setFormData(p => ({ ...p, latitude: lat, longitude: lng }))}
+          onLocationSelect={(lat, lng, address) =>
+            setFormData(p => ({
+              ...p,
+              latitude: lat,
+              longitude: lng,
+              locationAddress: address || p.locationAddress,
+            }))
+          }
         />
+        {formData.locationAddress && (
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase tracking-widest text-stone-500">Address (auto-filled)</label>
+            <input
+              name="locationAddress"
+              value={formData.locationAddress}
+              onChange={handleChange}
+              className="w-full bg-stone-50 border border-stone-200 p-4 text-[13px] font-light outline-none focus:ring-1 focus:ring-stone-900"
+              placeholder="Address"
+            />
+          </div>
+        )}
       </section>
 
       {/* Details Section */}

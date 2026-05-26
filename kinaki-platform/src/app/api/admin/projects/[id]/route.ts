@@ -22,6 +22,12 @@ export async function GET(
       year: true,
       client: true,
       area: true,
+      landArea: true,
+      buildingArea: true,
+      designDate: true,
+      locationAddress: true,
+      latitude: true,
+      longitude: true,
       status: true,
       featured: true,
       sortOrder: true,
@@ -31,7 +37,7 @@ export async function GET(
       ogImage: true,
       updatedAt: true,
       category: { select: { id: true, name: true, slug: true } },
-      media: { select: { id: true, url: true, fileType: true, sortOrder: true } },
+      media: { select: { id: true, url: true, fileName: true, fileType: true, mimeType: true, sortOrder: true, is360: true, mediaCategory: true } },
       pin: { select: { id: true, lat: true, lng: true } }
     }
   })
@@ -58,6 +64,10 @@ export async function PATCH(
   console.log(`[ADMIN_PROJECTS_PATCH] Editing project ${id}. Data:`, { lat, lng, status: body.status })
 
   try {
+    const landArea = body.landArea !== undefined && body.landArea !== '' ? parseFloat(body.landArea.toString()) : null
+    const buildingArea = body.buildingArea !== undefined && body.buildingArea !== '' ? parseFloat(body.buildingArea.toString()) : null
+    const designDate = body.designDate ? new Date(body.designDate) : null
+
     const project = await prisma.project.update({
       where: { id },
       data: {
@@ -72,20 +82,18 @@ export async function PATCH(
         year: body.year ? parseInt(body.year.toString()) : undefined,
         status: body.status,
         featured: body.featured,
+        client: body.client !== undefined ? body.client : undefined,
+        area: body.area !== undefined ? body.area : undefined,
+        landArea: landArea !== null && !isNaN(landArea) ? landArea : null,
+        buildingArea: buildingArea !== null && !isNaN(buildingArea) ? buildingArea : null,
+        designDate: designDate,
+        locationAddress: body.locationAddress !== undefined ? body.locationAddress : undefined,
         latitude: lat,
         longitude: lng,
-        // Sync Pin location
         pin: lat !== null && lng !== null ? {
           upsert: {
-            create: {
-              lat,
-              lng,
-              visible: true
-            },
-            update: {
-              lat,
-              lng,
-            }
+            create: { lat, lng, visible: true },
+            update: { lat, lng }
           }
         } : undefined
       }

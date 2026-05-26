@@ -18,11 +18,15 @@ model Project {
   region          String?
   city            String
   locationName    String?
+  locationAddress String?
   coverImage      String
   services        String    @default("[]")
   year            Int
   client          String?
   area            String?
+  landArea        Float?
+  buildingArea    Float?
+  designDate      DateTime?
   status          String    @default("draft")
   featured        Boolean   @default(false)
   sortOrder       Int?
@@ -81,21 +85,23 @@ model GlobalSettings {
 }
 
 model Media {
-  id        String   @id @default(cuid())
-  url       String
-  fileName  String
-  fileType  String
-  mimeType  String
-  size      Int
-  width     Int?
-  height    Int?
-  duration  Float?
-  altText   String?
-  caption   String?
-  sortOrder Int      @default(0)
-  projectId String?
-  createdAt DateTime @default(now())
-  project   Project? @relation(fields: [projectId], references: [id])
+  id            String   @id @default(cuid())
+  url           String
+  fileName      String
+  fileType      String
+  mimeType      String
+  size          Int
+  width         Int?
+  height        Int?
+  duration      Float?
+  altText       String?
+  caption       String?
+  sortOrder     Int      @default(0)
+  is360         Boolean  @default(false)
+  mediaCategory String   @default("photo")
+  projectId     String?
+  createdAt     DateTime @default(now())
+  project       Project? @relation(fields: [projectId], references: [id])
 }
 
 model Pin {

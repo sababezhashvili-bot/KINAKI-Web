@@ -67,6 +67,10 @@ export async function POST(req: Request) {
 
     console.log('[ADMIN_PROJECTS_POST] Form data:', { title, slug, lat, lng, status })
 
+    const landArea = body.landArea !== undefined && body.landArea !== '' ? parseFloat(body.landArea.toString()) : null
+    const buildingArea = body.buildingArea !== undefined && body.buildingArea !== '' ? parseFloat(body.buildingArea.toString()) : null
+    const designDate = body.designDate ? new Date(body.designDate) : null
+
     const project = await prisma.project.create({
       data: {
         title,
@@ -79,15 +83,16 @@ export async function POST(req: Request) {
         coverImage,
         year: parseInt(year),
         status: status || 'draft',
+        client: body.client || null,
+        area: body.area || null,
+        landArea: !isNaN(landArea!) ? landArea : null,
+        buildingArea: !isNaN(buildingArea!) ? buildingArea : null,
+        designDate,
+        locationAddress: body.locationAddress || null,
         latitude: lat,
         longitude: lng,
-        // Keep Pin for backward compatibility/independent pins if needed
         pin: lat !== null && lng !== null ? {
-          create: {
-            lat,
-            lng,
-            visible: true
-          }
+          create: { lat, lng, visible: true }
         } : undefined
       }
     })

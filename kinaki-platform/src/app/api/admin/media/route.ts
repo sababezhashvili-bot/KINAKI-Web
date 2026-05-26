@@ -21,14 +21,17 @@ export async function POST(req: Request) {
       return new NextResponse('Firebase Storage is not configured on the server.', { status: 500 })
     }
 
+    const mediaCategory = formData.get('mediaCategory') as string || 'photo'
+    const is360 = formData.get('is360') === 'true'
     const savedMedia = []
 
     for (const file of files) {
       const bytes = await file.arrayBuffer()
       const buffer = Buffer.from(bytes)
-      
+
       const fileExtension = file.name.split('.').pop()
-      const fileName = `uploads/${randomUUID()}.${fileExtension}`
+      const subfolder = mediaCategory === 'drawing' ? 'drawings' : mediaCategory === 'panorama' ? 'panoramas' : 'uploads'
+      const fileName = `${subfolder}/${randomUUID()}.${fileExtension}`
       const firebaseFile = bucket.file(fileName)
 
       await firebaseFile.save(buffer, {
@@ -36,14 +39,13 @@ export async function POST(req: Request) {
         public: true
       })
 
-      // Get public URL
       const url = `https://storage.googleapis.com/${bucket.name}/${fileName}`
-      
-      // Basic type detection
+
       let fileType = 'image'
       if (file.type.includes('video')) fileType = 'video'
       else if (file.name.endsWith('.glb') || file.name.endsWith('.gltf')) fileType = 'model'
       else if (file.type.includes('gif')) fileType = 'gif'
+      else if (file.type === 'application/pdf') fileType = 'pdf'
 
       const media = await prisma.media.create({
         data: {
@@ -53,6 +55,8 @@ export async function POST(req: Request) {
           mimeType: file.type,
           size: file.size,
           projectId: projectId || null,
+          mediaCategory,
+          is360: is360 || mediaCategory === 'panorama',
         }
       })
       savedMedia.push(media)
