@@ -66,26 +66,55 @@ export default function MediaManager({ projectId, initialMedia = [], currentCove
     if (!files?.length) return
 
     setIsUploading(true)
-    const formData = new FormData()
-    Array.from(files).forEach(file => formData.append('files', file))
-    if (projectId) formData.append('projectId', projectId)
-    formData.append('mediaCategory', activeTab)
-    if (activeTab === 'panorama') formData.append('is360', 'true')
-
     try {
-      const res = await fetch('/api/admin/media', {
-        method: 'POST',
-        body: formData,
-      })
-      if (!res.ok) {
-        const errorText = await res.text().catch(() => 'Unknown error')
-        throw new Error(`Upload failed: ${res.status} ${res.statusText} - ${errorText}`)
-      }
-      const newMedia = await res.json()
-      const mediaList: MediaItem[] = Array.isArray(newMedia) ? newMedia : [newMedia]
-      setMedia(prev => [...prev, ...mediaList])
-      if (!currentCover && mediaList[0] && onSetCover && activeTab === 'photo') {
-        onSetCover(mediaList[0].url)
+      for (const file of Array.from(files)) {
+        // 1. Get a signed upload URL from the server (avoids Vercel 4.5MB body limit)
+        const signRes = await fetch('/api/admin/media/sign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fileName: file.name,
+            fileType: file.type,
+            mediaCategory: activeTab,
+          }),
+        })
+        if (!signRes.ok) {
+          const txt = await signRes.text()
+          throw new Error(`Could not get upload URL: ${txt}`)
+        }
+        const { signedUrl, path } = await signRes.json()
+
+        // 2. Upload directly from browser to Supabase Storage
+        const uploadRes = await fetch(signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type },
+          body: file,
+        })
+        if (!uploadRes.ok) throw new Error(`Storage upload failed: ${uploadRes.status}`)
+
+        // 3. Register the media record in the database
+        const registerRes = await fetch('/api/admin/media/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path,
+            fileName: file.name,
+            mimeType: file.type,
+            size: file.size,
+            mediaCategory: activeTab,
+            is360: activeTab === 'panorama',
+            projectId: projectId || null,
+          }),
+        })
+        if (!registerRes.ok) {
+          const txt = await registerRes.text()
+          throw new Error(`Failed to register media: ${txt}`)
+        }
+        const newMedia: MediaItem = await registerRes.json()
+        setMedia(prev => [...prev, newMedia])
+        if (!currentCover && onSetCover && activeTab === 'photo') {
+          onSetCover(newMedia.url)
+        }
       }
     } catch (err: any) {
       alert(`Upload Failed: ${err.message}`)

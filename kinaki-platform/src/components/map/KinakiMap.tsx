@@ -36,6 +36,13 @@ export default function KinakiMap({
   const [mapError, setMapError] = useState<string | null>(null)
   const [currentZoom, setCurrentZoom] = useState(defaultZoom)
 
+  // Capture initial values in refs — map only needs them at mount time
+  const initialCenterRef = useRef(defaultCenter)
+  const initialZoomRef = useRef(defaultZoom)
+  // Keep onMapReady ref fresh without re-running the init effect
+  const onMapReadyRef = useRef(onMapReady)
+  useEffect(() => { onMapReadyRef.current = onMapReady }, [onMapReady])
+
   const hideCommercialLayers = useCallback(() => {
     const adapter = adapterRef.current
     HIDDEN_LAYERS.forEach(layerId => {
@@ -52,12 +59,10 @@ export default function KinakiMap({
     const adapter = adapterRef.current
 
     try {
-      console.log('[KinakiMap] Initializing adapter with direct token...')
-      // აქ დავამატეთ accessToken-ის პირდაპირი გადაცემა
       adapter.init({
         container: containerRef.current,
-        center: defaultCenter,
-        zoom: defaultZoom,
+        center: initialCenterRef.current,
+        zoom: initialZoomRef.current,
         style: KINAKI_MONOCHROME_STYLE,
       })
     } catch (err: any) {
@@ -65,25 +70,24 @@ export default function KinakiMap({
       setMapError(err.message || 'Failed to initialize map engine')
     }
 
+    const updateZoom = () => {
+      const z = adapter.getZoom()
+      setCurrentZoom(z)
+    }
+
     const handleReady = () => {
-      console.log('[KinakiMap] Map loaded. Syncing state.')
       if (typeof window !== 'undefined') {
         ;(window as any).kinakiAdapter = adapter
       }
       updateZoom()
       hideCommercialLayers()
-      onMapReady?.(adapter)
+      onMapReadyRef.current?.(adapter)
     }
 
     if (adapter.isReady()) {
       handleReady()
     } else {
       adapter.on('load', handleReady)
-    }
-
-    const updateZoom = () => {
-      const z = adapter.getZoom()
-      setCurrentZoom(z)
     }
 
     adapter.on('zoom', updateZoom)
@@ -94,12 +98,9 @@ export default function KinakiMap({
 
     adapter.on('error', (e: any) => {
       console.warn('[KinakiMap] Internal map error (logged but not blocking):', e)
-      
-      // ONLY show the blocking error overlay for mission-critical errors (Auth/401/403)
       if (e?.error?.status === 401 || e?.error?.status === 403) {
-        setMapError(`Mapbox Error (${e.error.status}). Check Token or Style restrictions.`);
+        setMapError(`Mapbox Error (${e.error.status}). Check Token or Style restrictions.`)
       }
-      // General "Source not found" or minor style errors will no longer block the UI
     })
 
     const handleResize = () => adapter.resize()
@@ -110,7 +111,8 @@ export default function KinakiMap({
       adapter.destroy()
       isInitialized.current = false
     }
-  }, [defaultCenter, defaultZoom, hideCommercialLayers, onMapReady])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const tokenMissing = typeof window !== 'undefined' && (window as any)._kinakiMapTokenStatus === 'MISSING'
   const showError = tokenMissing || !!mapError

@@ -137,8 +137,11 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
               name="categoryId"
               value={formData.categoryId}
               onChange={handleChange}
-              className="w-full bg-stone-50 border-none p-4 text-[14px] font-light outline-none focus:ring-1 focus:ring-stone-900 appearance-none"
+              className="w-full bg-stone-50 border border-stone-200 p-4 text-[14px] font-light outline-none focus:ring-1 focus:ring-stone-900"
             >
+              {categories.length === 0 && (
+                <option value="" disabled>No categories — add them in Admin → Categories</option>
+              )}
               {categories.map(cat => (
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
