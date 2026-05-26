@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { bucket } from '@/lib/firebaseAdmin'
+import { uploadFile, deleteFile } from '@/lib/supabaseStorage'
 import { randomUUID } from 'crypto'
 
 export async function POST(req: Request) {
@@ -13,16 +13,11 @@ export async function POST(req: Request) {
     const formData = await req.formData()
     const files = formData.getAll('files') as File[]
     const projectId = formData.get('projectId') as string
-    
-    if (!files.length) return new NextResponse('No files uploaded', { status: 400 })
-    
-    if (!bucket) {
-      console.error('[ADMIN_MEDIA_POST] Firebase bucket not initialized. Check your environment variables (FIREBASE_PROJECT_ID, etc.).')
-      return new NextResponse('Firebase Storage is not configured on the server.', { status: 500 })
-    }
-
     const mediaCategory = formData.get('mediaCategory') as string || 'photo'
     const is360 = formData.get('is360') === 'true'
+
+    if (!files.length) return new NextResponse('No files uploaded', { status: 400 })
+
     const savedMedia = []
 
     for (const file of files) {
@@ -32,14 +27,8 @@ export async function POST(req: Request) {
       const fileExtension = file.name.split('.').pop()
       const subfolder = mediaCategory === 'drawing' ? 'drawings' : mediaCategory === 'panorama' ? 'panoramas' : 'uploads'
       const fileName = `${subfolder}/${randomUUID()}.${fileExtension}`
-      const firebaseFile = bucket.file(fileName)
 
-      await firebaseFile.save(buffer, {
-        metadata: { contentType: file.type },
-        public: true
-      })
-
-      const url = `https://storage.googleapis.com/${bucket.name}/${fileName}`
+      const url = await uploadFile(buffer, fileName, file.type)
 
       let fileType = 'image'
       if (file.type.includes('video')) fileType = 'video'
@@ -64,8 +53,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json(savedMedia.length === 1 ? savedMedia[0] : savedMedia)
   } catch (error: any) {
-    console.error('[ADMIN_MEDIA_POST] UNCAUGHT_ERROR:', error)
-    return new NextResponse(`Internal Error: ${error.message || 'Unknown'}`, { status: 500 })
+    console.error('[ADMIN_MEDIA_POST]', error)
+    return new NextResponse(`Upload Error: ${error.message || 'Unknown'}`, { status: 500 })
   }
 }
 
@@ -74,9 +63,7 @@ export async function GET() {
   if (!session) return new NextResponse('Unauthorized', { status: 401 })
 
   try {
-    const media = await prisma.media.findMany({
-      orderBy: { createdAt: 'desc' }
-    })
+    const media = await prisma.media.findMany({ orderBy: { createdAt: 'desc' } })
     return NextResponse.json(media)
   } catch (error) {
     return new NextResponse('Internal Error', { status: 500 })
@@ -90,24 +77,15 @@ export async function DELETE(req: Request) {
   const { searchParams } = new URL(req.url)
   const id = searchParams.get('id')
   if (!id) return new NextResponse('ID missing', { status: 400 })
-  
-  if (!bucket) {
-    return new NextResponse('Firebase Storage is not configured on the server.', { status: 500 })
-  }
 
   try {
     const media = await prisma.media.findUnique({ where: { id } })
     if (!media) return new NextResponse('Not found', { status: 404 })
 
-    // Extract filename from URL to delete from Firebase
-    // URL pattern: https://storage.googleapis.com/[bucket-name]/uploads/[uuid].[ext]
-    const urlParts = media.url.split('/')
-    const fileName = `uploads/${urlParts[urlParts.length - 1]}`
-    
-    try {
-      await bucket.file(fileName).delete()
-    } catch (e) {
-      console.warn('File deletion from Firebase failed or file does not exist:', fileName)
+    // Extract file path from URL: .../media/uploads/uuid.ext → uploads/uuid.ext
+    const urlParts = media.url.split('/media/')
+    if (urlParts[1]) {
+      await deleteFile(urlParts[1])
     }
 
     await prisma.media.delete({ where: { id } })
