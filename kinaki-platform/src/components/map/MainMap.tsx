@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState, useEffect } from 'react'
 import KinakiMap from './KinakiMap'
 import type { MapAdapter, LngLat } from '@/lib/map-adapter/types'
 import ProjectMarkers from './ProjectMarkers'
@@ -16,10 +16,6 @@ interface MainMapProps {
   children?: React.ReactNode
 }
 
-/**
- * MainMap — The unified map component for KINAKI.
- * Ensures parity between Homepage and Admin Panel.
- */
 export default function MainMap({
   interactive = false,
   onLocationSelect,
@@ -32,30 +28,37 @@ export default function MainMap({
 }: MainMapProps) {
   const [adapter, setAdapter] = useState<MapAdapter | null>(null)
 
+  // Keep refs up-to-date so click handlers never go stale
+  const onLocationSelectRef = useRef(onLocationSelect)
+  const onMapReadyRef = useRef(onMapReady)
+  useEffect(() => { onLocationSelectRef.current = onLocationSelect }, [onLocationSelect])
+  useEffect(() => { onMapReadyRef.current = onMapReady }, [onMapReady])
+
+  // Stable callback — never changes reference, so KinakiMap never re-mounts
   const handleMapReady = useCallback((a: MapAdapter) => {
     setAdapter(a)
-    
+
     if (interactive) {
-      console.log('[MainMap] Interaction enabled. Adding click listener.')
       a.on('click', (e: any) => {
         const coords = e.lngLat
-        if (coords && onLocationSelect) {
-          onLocationSelect({ lng: coords.lng, lat: coords.lat })
+        if (coords && onLocationSelectRef.current) {
+          onLocationSelectRef.current({ lng: coords.lng, lat: coords.lat })
         }
       })
     }
 
-    onMapReady?.(a)
-  }, [interactive, onLocationSelect, onMapReady])
+    onMapReadyRef.current?.(a)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interactive])
 
   return (
-    <KinakiMap 
+    <KinakiMap
       onMapReady={handleMapReady}
       defaultCenter={initialCenter}
       defaultZoom={initialZoom}
     >
       {adapter && projects.length > 0 && (
-        <ProjectMarkers 
+        <ProjectMarkers
           adapter={adapter}
           projects={projects}
           onMarkerClick={onMarkerClick || (() => {})}
