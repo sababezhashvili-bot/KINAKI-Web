@@ -22,9 +22,17 @@ export default function PanoramaViewer({ images, initialIndex = 0, onClose }: Pa
       if (!containerRef.current || !images[currentIndex]) return
       setIsLoaded(false)
 
+      // Inject PSV CSS once
+      if (!document.getElementById('psv-css')) {
+        const link = document.createElement('link')
+        link.id = 'psv-css'
+        link.rel = 'stylesheet'
+        link.href = 'https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/core@5/index.min.css'
+        document.head.appendChild(link)
+      }
+
       // Dynamically import to avoid SSR
       const { Viewer } = await import('@photo-sphere-viewer/core')
-      const { MarkersPlugin } = await import('@photo-sphere-viewer/markers-plugin').catch(() => ({ MarkersPlugin: null }))
 
       // Destroy previous viewer
       if (viewerRef.current) {
@@ -37,7 +45,6 @@ export default function PanoramaViewer({ images, initialIndex = 0, onClose }: Pa
         panorama: images[currentIndex],
         defaultZoomLvl: 50,
         navbar: ['zoom', 'fullscreen'],
-        loadingImg: undefined,
       })
 
       viewer.addEventListener('ready', () => setIsLoaded(true))
