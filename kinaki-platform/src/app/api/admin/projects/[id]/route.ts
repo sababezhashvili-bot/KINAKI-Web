@@ -101,6 +101,7 @@ export async function PATCH(
     console.log('[ADMIN_PROJECTS_PATCH] Saved project:', project)
     revalidatePath('/')
     revalidatePath('/admin/dashboard')
+    revalidatePath('/projects', 'layout')
     return NextResponse.json(project)
   } catch (error) {
     console.error(error)

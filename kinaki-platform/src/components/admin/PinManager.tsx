@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useRef, useCallback, useEffect } from 'react'
 import MainMap from '@/components/map/MainMap'
 import AddressSearch from '@/components/admin/AddressSearch'
 import type { MapAdapter, LngLat } from '@/lib/map-adapter/types'
@@ -21,38 +21,47 @@ export default function PinManager({
   onLocationSelect
 }: PinManagerProps) {
   const [coords, setCoords] = useState({ lat: initialLat, lng: initialLng })
-  const [adapter, setAdapter] = useState<MapAdapter | null>(null)
 
-  const updatePin = (a: MapAdapter, newCoords: LngLat) => {
-    setCoords(newCoords)
-    onLocationSelect(newCoords.lat, newCoords.lng)
+  // Store adapter in a ref — avoids stale closures in click handlers
+  const adapterRef = useRef<MapAdapter | null>(null)
+  // Keep onLocationSelect current without re-creating callbacks
+  const onLocationSelectRef = useRef(onLocationSelect)
+  useEffect(() => { onLocationSelectRef.current = onLocationSelect }, [onLocationSelect])
+
+  const updatePin = useCallback((a: MapAdapter, newCoords: LngLat) => {
+    setCoords({ lat: newCoords.lat, lng: newCoords.lng })
+    onLocationSelectRef.current(newCoords.lat, newCoords.lng)
     a.addMarker('temp-pin', newCoords, {
       color: '#171717',
       size: 24,
       draggable: true,
       onDragEnd: (draggedCoords) => updatePin(a, draggedCoords),
     })
-  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  const handleMapReady = (a: MapAdapter) => {
-    setAdapter(a)
+  const handleMapReady = useCallback((a: MapAdapter) => {
+    adapterRef.current = a
     updatePin(a, { lat: initialLat, lng: initialLng })
-  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updatePin])
 
-  const handleMapClick = (c: LngLat) => {
-    if (adapter) updatePin(adapter, c)
-  }
+  // Stable click handler — reads adapter from ref, never goes stale
+  const handleMapClick = useCallback((c: LngLat) => {
+    const a = adapterRef.current
+    if (a) updatePin(a, c)
+  }, [updatePin])
 
-  const handleAddressSelect = (lat: number, lng: number, placeName: string) => {
-    if (adapter) {
-      updatePin(adapter, { lat, lng })
-      adapter.flyTo({ lat, lng }, 14)
-      onLocationSelect(lat, lng, placeName)
+  const handleAddressSelect = useCallback((lat: number, lng: number, placeName: string) => {
+    const a = adapterRef.current
+    if (a) {
+      updatePin(a, { lat, lng })
+      a.flyTo({ lat, lng }, 14)
     } else {
       setCoords({ lat, lng })
-      onLocationSelect(lat, lng, placeName)
     }
-  }
+    onLocationSelectRef.current(lat, lng, placeName)
+  }, [updatePin])
 
   return (
     <div className="space-y-4">
@@ -72,7 +81,7 @@ export default function PinManager({
               value={coords.lat}
               onChange={(e) => {
                 const val = parseFloat(e.target.value)
-                if (!isNaN(val) && adapter) updatePin(adapter, { ...coords, lat: val })
+                if (!isNaN(val) && adapterRef.current) updatePin(adapterRef.current, { ...coords, lat: val })
               }}
               className="text-[11px] font-mono text-stone-900 bg-white px-3 py-1.5 border border-stone-200 w-24 outline-none focus:ring-1 focus:ring-stone-900"
             />
@@ -85,7 +94,7 @@ export default function PinManager({
               value={coords.lng}
               onChange={(e) => {
                 const val = parseFloat(e.target.value)
-                if (!isNaN(val) && adapter) updatePin(adapter, { ...coords, lng: val })
+                if (!isNaN(val) && adapterRef.current) updatePin(adapterRef.current, { ...coords, lng: val })
               }}
               className="text-[11px] font-mono text-stone-900 bg-white px-3 py-1.5 border border-stone-200 w-24 outline-none focus:ring-1 focus:ring-stone-900"
             />
@@ -108,7 +117,7 @@ export default function PinManager({
           onLocationSelect={handleMapClick}
           onMapReady={handleMapReady}
           projects={allProjects}
-          initialCenter={{ lat: coords.lat, lng: coords.lng }}
+          initialCenter={{ lat: initialLat, lng: initialLng }}
           initialZoom={6}
         />
       </div>

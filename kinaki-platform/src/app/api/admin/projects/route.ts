@@ -101,6 +101,7 @@ export async function POST(req: Request) {
 
     revalidatePath('/')
     revalidatePath('/admin/dashboard')
+    revalidatePath('/projects', 'layout')
 
     return NextResponse.json(project)
   } catch (error) {

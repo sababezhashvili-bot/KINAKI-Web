@@ -33,7 +33,7 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
       ? new Date(initialData.designDate).toISOString().split('T')[0]
       : '',
     locationAddress: initialData?.locationAddress || '',
-    status: initialData?.status || 'draft',
+    status: initialData?.status || 'published',
     coverImage: initialData?.coverImage || '',
     featured: initialData?.featured || false,
     latitude: initialData?.latitude ?? initialData?.pin?.lat ?? 42.1,
