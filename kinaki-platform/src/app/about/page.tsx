@@ -1,6 +1,8 @@
+export const dynamic   = 'force-dynamic'
+export const revalidate = 0
+
 import { prisma } from '@/lib/db'
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
 import AboutPageClient from './AboutPageClient'
 
 export const metadata: Metadata = {
