@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { prisma } from '@/lib/db'
 import ProjectForm from '@/components/admin/ProjectForm'
 import { getMapData } from '@/lib/map-data'

@@ -47,14 +47,25 @@ export default function PinManager({
     // Place pin at initial position
     placePin(a, { lat: initialLat, lng: initialLng })
 
-    // Register click directly on the adapter — no relay through MainMap props
+    // Register click directly on the underlying map
     a.on('click', (e: any) => {
       const lngLat = e.lngLat
       if (lngLat) {
         placePin(a, { lat: lngLat.lat, lng: lngLat.lng })
       }
     })
+
+    console.log('[PinManager] Map ready, click handler registered')
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placePin])
+
+  // Place pin at the current center of the map view
+  const handlePlaceAtCenter = useCallback(() => {
+    const a = adapterRef.current
+    if (!a) return
+    const center = a.getCenter()
+    placePin(a, center)
+    a.flyTo(center, a.getZoom())
   }, [placePin])
 
   const handleAddressSelect = useCallback((lat: number, lng: number, placeName: string) => {
@@ -117,6 +128,23 @@ export default function PinManager({
           onSelect={handleAddressSelect}
           placeholder="Search street, city, landmark..."
         />
+      </div>
+
+      {/* Place-at-center button — always works even if click-to-place is intercepted */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={handlePlaceAtCenter}
+          className="flex items-center gap-2 px-4 py-2 bg-stone-900 text-white text-[10px] uppercase tracking-[0.2em] hover:bg-black transition-colors"
+        >
+          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+          </svg>
+          Place Pin at Map Center
+        </button>
+        <p className="text-[10px] text-stone-400 uppercase tracking-widest">
+          Pan the map then click this button — or click directly on the map
+        </p>
       </div>
 
       {/* Map */}

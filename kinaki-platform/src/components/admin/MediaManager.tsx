@@ -61,6 +61,31 @@ export default function MediaManager({ projectId, initialMedia = [], currentCove
 
   const activeTabConfig = TABS.find(t => t.id === activeTab)!
 
+  // If no projectId yet (new project not saved), show a placeholder
+  if (!projectId) {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center border-b border-stone-100 pb-4">
+          <div>
+            <h3 className="text-[11px] uppercase tracking-[0.3em] font-bold text-stone-900">Project Media</h3>
+            <p className="text-[10px] text-stone-400 uppercase tracking-widest mt-1">
+              Photos · Videos · 360° Panoramas · Drawings
+            </p>
+          </div>
+        </div>
+        <div className="py-16 border border-dashed border-stone-200 flex flex-col items-center justify-center gap-3 text-center">
+          <svg className="w-8 h-8 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em]">Save the project first</p>
+          <p className="text-stone-300 text-[10px] uppercase tracking-widest max-w-xs">
+            Fill in the title, category and descriptions above, then click <strong className="text-stone-400">Save Project</strong>. You will be taken to the edit page where you can upload all media.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files?.length) return

@@ -1,3 +1,6 @@
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -76,7 +79,7 @@ export default async function ProjectDetailPage({ params }: Props) {
     console.error('ProjectDetailPage fetch error:', error)
   }
 
-  if (!project || project.status !== 'published') notFound()
+  if (!project || project.status === 'archived') notFound()
   if (project.category?.slug !== categorySlug) notFound()
 
   const allMedia: any[] = project.media || []

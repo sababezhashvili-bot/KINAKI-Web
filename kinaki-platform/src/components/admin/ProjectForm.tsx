@@ -83,13 +83,20 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
         })
       })
 
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}))
-        throw new Error(errBody.error || 'Failed to save project server-side')
+        throw new Error(data.error || 'Failed to save project server-side')
       }
-      
-      router.push('/admin/projects') // Return to the list page I just restored
-      router.refresh()
+
+      if (initialData?.id) {
+        // Editing existing project — go back to the list
+        router.push('/admin/projects')
+        router.refresh()
+      } else {
+        // New project — go to the edit page so media can be uploaded with the correct projectId
+        router.push(`/admin/projects/${data.id}`)
+        router.refresh()
+      }
     } catch (err: any) {
       console.error('[ProjectForm Error]', err)
       alert(`Save Failed: ${err.message}`)

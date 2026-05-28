@@ -25,6 +25,12 @@ export default async function EditProjectPage({ params }: Props) {
         year: true,
         client: true,
         area: true,
+        landArea: true,
+        buildingArea: true,
+        designDate: true,
+        locationAddress: true,
+        latitude: true,
+        longitude: true,
         status: true,
         featured: true,
         sortOrder: true,
@@ -32,8 +38,9 @@ export default async function EditProjectPage({ params }: Props) {
         metaTitle: true,
         metaDescription: true,
         ogImage: true,
+        updatedAt: true,
         category: { select: { id: true, name: true } },
-        media: { select: { id: true, url: true, fileType: true, sortOrder: true } },
+        media: { select: { id: true, url: true, fileType: true, mimeType: true, sortOrder: true, is360: true, mediaCategory: true, fileName: true } },
         pin: { select: { id: true, lat: true, lng: true } }
       }
     }),
