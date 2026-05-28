@@ -1,9 +1,9 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Image as ImageIcon, Video, Globe, FileText } from 'lucide-react'
+import { Image as ImageIcon, Video, Globe, FileText, Box } from 'lucide-react'
 
-type MediaCategory = 'photo' | 'video' | 'panorama' | 'drawing'
+type MediaCategory = 'photo' | 'video' | 'panorama' | 'drawing' | 'model'
 
 interface MediaItem {
   id: string
@@ -52,6 +52,13 @@ const TABS: { id: MediaCategory; label: string; icon: React.ReactNode; accept: s
     accept: 'image/jpeg,image/png,image/webp,image/svg+xml,application/pdf',
     hint: 'JPG, PNG, SVG, PDF',
   },
+  {
+    id: 'model',
+    label: '3D Model',
+    icon: <Box size={13} />,
+    accept: '.glb,.gltf,model/gltf-binary,model/gltf+json,application/octet-stream',
+    hint: 'GLB, GLTF',
+  },
 ]
 
 export default function MediaManager({ projectId, initialMedia = [], currentCover, onSetCover }: MediaManagerProps) {
@@ -69,7 +76,7 @@ export default function MediaManager({ projectId, initialMedia = [], currentCove
           <div>
             <h3 className="text-[11px] uppercase tracking-[0.3em] font-bold text-stone-900">Project Media</h3>
             <p className="text-[10px] text-stone-400 uppercase tracking-widest mt-1">
-              Photos · Videos · 360° Panoramas · Drawings
+              Photos · Videos · 360° · Drawings · 3D Models
             </p>
           </div>
         </div>
@@ -161,7 +168,10 @@ export default function MediaManager({ projectId, initialMedia = [], currentCove
   }
 
   const filteredMedia = media
-    .filter(m => m.mediaCategory === activeTab || (!m.mediaCategory && activeTab === 'photo'))
+    .filter(m => {
+      if (activeTab === 'model') return m.mediaCategory === 'model' || m.fileType === 'model'
+      return m.mediaCategory === activeTab || (!m.mediaCategory && activeTab === 'photo')
+    })
     .sort((a, b) => a.sortOrder - b.sortOrder)
 
   return (
@@ -171,7 +181,7 @@ export default function MediaManager({ projectId, initialMedia = [], currentCove
         <div>
           <h3 className="text-[11px] uppercase tracking-[0.3em] font-bold text-stone-900">Project Media</h3>
           <p className="text-[10px] text-stone-400 uppercase tracking-widest mt-1">
-            Photos · Videos · 360° Panoramas · Drawings
+            Photos · Videos · 360° · Drawings · 3D Models
           </p>
         </div>
       </div>

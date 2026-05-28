@@ -13,7 +13,9 @@ export async function POST(req: Request) {
 
     const ext = fileName?.split('.').pop() || 'bin'
     const subfolder = mediaCategory === 'drawing' ? 'drawings'
-      : mediaCategory === 'panorama' ? 'panoramas' : 'uploads'
+      : mediaCategory === 'panorama' ? 'panoramas'
+      : mediaCategory === 'model' ? 'models'
+      : 'uploads'
     const path = `${subfolder}/${randomUUID()}.${ext}`
 
     const { data, error } = await supabaseAdmin.storage
