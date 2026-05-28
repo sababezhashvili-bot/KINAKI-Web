@@ -22,8 +22,12 @@ export default function PinManager({
 }: PinManagerProps) {
   const [coords, setCoords] = useState({ lat: initialLat, lng: initialLng })
   const adapterRef = useRef<MapAdapter | null>(null)
+
+  // Always-fresh callback refs — avoids stale closures in map event handlers
   const onLocationSelectRef = useRef(onLocationSelect)
   useEffect(() => { onLocationSelectRef.current = onLocationSelect }, [onLocationSelect])
+  const initialLatRef = useRef(initialLat)
+  const initialLngRef = useRef(initialLng)
 
   // Place (or move) the draggable pin marker
   const placePin = useCallback((a: MapAdapter, c: LngLat) => {
@@ -40,14 +44,14 @@ export default function PinManager({
     onLocationSelectRef.current(c.lat, c.lng)
   }, [])
 
-  // Called once when the Mapbox map finishes loading
+  // Called once when the map finishes loading
   const handleMapReady = useCallback((a: MapAdapter) => {
     adapterRef.current = a
 
-    // Place pin at initial position
-    placePin(a, { lat: initialLat, lng: initialLng })
+    // Place pin at the project's saved location
+    placePin(a, { lat: initialLatRef.current, lng: initialLngRef.current })
 
-    // Register click directly on the underlying map
+    // Register click handler directly on the underlying Mapbox map
     a.on('click', (e: any) => {
       const lngLat = e.lngLat
       if (lngLat) {
@@ -55,17 +59,7 @@ export default function PinManager({
       }
     })
 
-    console.log('[PinManager] Map ready, click handler registered')
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placePin])
-
-  // Place pin at the current center of the map view
-  const handlePlaceAtCenter = useCallback(() => {
-    const a = adapterRef.current
-    if (!a) return
-    const center = a.getCenter()
-    placePin(a, center)
-    a.flyTo(center, a.getZoom())
+    console.log('[PinManager] Map ready, initial pin placed, click handler registered')
   }, [placePin])
 
   const handleAddressSelect = useCallback((lat: number, lng: number, placeName: string) => {
@@ -80,6 +74,14 @@ export default function PinManager({
     onLocationSelectRef.current(lat, lng, placeName)
   }, [placePin])
 
+  // Place pin at the current center of the visible map (always reliable)
+  const handlePlaceAtCenter = useCallback(() => {
+    const a = adapterRef.current
+    if (!a) return
+    const center = a.getCenter()
+    placePin(a, center)
+  }, [placePin])
+
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-end">
@@ -88,7 +90,7 @@ export default function PinManager({
             Project Pin Location
           </h3>
           <p className="text-[11px] text-stone-400 uppercase tracking-widest leading-relaxed">
-            Search an address or click the map to place the pin.
+            Search an address, click the map, or pan and use the button below.
           </p>
         </div>
         <div className="flex gap-2">
@@ -130,7 +132,7 @@ export default function PinManager({
         />
       </div>
 
-      {/* Place-at-center button — always works even if click-to-place is intercepted */}
+      {/* Place-at-center — always works regardless of click event handling */}
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -143,7 +145,7 @@ export default function PinManager({
           Place Pin at Map Center
         </button>
         <p className="text-[10px] text-stone-400 uppercase tracking-widest">
-          Pan the map then click this button — or click directly on the map
+          Pan map to location → click button
         </p>
       </div>
 

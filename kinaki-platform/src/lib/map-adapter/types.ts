@@ -28,7 +28,7 @@ export interface MarkerOptions {
 }
 
 export interface MapAdapter {
-  init(options: MapOptions): void
+  init(options: MapOptions): Promise<void>
   setStyle(styleUrl: string): void
   flyTo(coords: LngLat, zoom?: number, options?: object): void
   easeTo(coords: LngLat, zoom?: number, options?: object): void

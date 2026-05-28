@@ -46,9 +46,7 @@ export default function KinakiMap({
   const hideCommercialLayers = useCallback(() => {
     const adapter = adapterRef.current
     HIDDEN_LAYERS.forEach(layerId => {
-      try {
-        adapter.setLayerVisibility(layerId, false)
-      } catch {}
+      try { adapter.setLayerVisibility(layerId, false) } catch {}
     })
   }, [])
 
@@ -57,56 +55,69 @@ export default function KinakiMap({
     isInitialized.current = true
 
     const adapter = adapterRef.current
-
-    try {
-      adapter.init({
-        container: containerRef.current,
-        center: initialCenterRef.current,
-        zoom: initialZoomRef.current,
-        style: KINAKI_MONOCHROME_STYLE,
-      })
-    } catch (err: any) {
-      console.error('[KinakiMap] Critical init error:', err)
-      setMapError(err.message || 'Failed to initialize map engine')
-    }
+    let active = true // guard against stale callbacks after unmount
 
     const updateZoom = () => {
-      const z = adapter.getZoom()
-      setCurrentZoom(z)
+      if (!active) return
+      setCurrentZoom(adapter.getZoom())
     }
-
-    const handleReady = () => {
-      if (typeof window !== 'undefined') {
-        ;(window as any).kinakiAdapter = adapter
-      }
-      updateZoom()
-      hideCommercialLayers()
-      onMapReadyRef.current?.(adapter)
-    }
-
-    if (adapter.isReady()) {
-      handleReady()
-    } else {
-      adapter.on('load', handleReady)
-    }
-
-    adapter.on('zoom', updateZoom)
-    adapter.on('move', updateZoom)
-    adapter.on('moveend', updateZoom)
-    adapter.on('pitchend', updateZoom)
-    adapter.on('rotateend', updateZoom)
-
-    adapter.on('error', (e: any) => {
-      console.warn('[KinakiMap] Internal map error (logged but not blocking):', e)
-      if (e?.error?.status === 401 || e?.error?.status === 403) {
-        setMapError(`Mapbox Error (${e.error.status}). Check Token or Style restrictions.`)
-      }
-    })
 
     const handleResize = () => adapter.resize()
     window.addEventListener('resize', handleResize)
 
+    // ─── async setup: await init so this._map is set before we register events ───
+    const run = async () => {
+      try {
+        await adapter.init({
+          container: containerRef.current!,
+          center: initialCenterRef.current,
+          zoom: initialZoomRef.current,
+          style: KINAKI_MONOCHROME_STYLE,
+        })
+      } catch (err: any) {
+        console.error('[KinakiMap] Critical init error:', err)
+        if (active) setMapError(err.message || 'Failed to initialize map engine')
+        return
+      }
+
+      if (!active) return // component unmounted while init was in flight
+
+      // After await, this._map is guaranteed to be set
+      const handleReady = () => {
+        if (!active) return
+        if (typeof window !== 'undefined') {
+          ;(window as any).kinakiAdapter = adapter
+        }
+        updateZoom()
+        hideCommercialLayers()
+        onMapReadyRef.current?.(adapter)
+      }
+
+      if (adapter.isReady()) {
+        handleReady()
+      } else {
+        adapter.on('load', handleReady)
+      }
+
+      adapter.on('zoom', updateZoom)
+      adapter.on('move', updateZoom)
+      adapter.on('moveend', updateZoom)
+      adapter.on('pitchend', updateZoom)
+      adapter.on('rotateend', updateZoom)
+
+      adapter.on('error', (e: any) => {
+        if (!active) return
+        console.warn('[KinakiMap] Internal map error (logged but not blocking):', e)
+        if (e?.error?.status === 401 || e?.error?.status === 403) {
+          setMapError(`Mapbox Error (${e.error.status}). Check Token or Style restrictions.`)
+        }
+      })
+    }
+
+    run()
+
     return () => {
+      active = false
       window.removeEventListener('resize', handleResize)
       adapter.destroy()
       isInitialized.current = false
@@ -125,7 +136,7 @@ export default function KinakiMap({
         className="absolute inset-0 w-full h-full bg-stone-50"
         style={{ background: '#f5f5f0' }}
       />
-      
+
       <div className="absolute bottom-6 right-6 z-10 pointer-events-none">
         <MapScale zoom={currentZoom} />
       </div>
@@ -141,8 +152,8 @@ export default function KinakiMap({
             {tokenMissing ? 'Map Configuration Missing' : 'Map Initialization Error'}
           </h3>
           <p className="text-[10px] text-stone-500 max-w-xs leading-relaxed uppercase tracking-wider">
-            {tokenMissing 
-              ? 'Mapbox access token is not configured correctly. Please check settings.' 
+            {tokenMissing
+              ? 'Mapbox access token is not configured correctly. Please check settings.'
               : mapError || 'An unexpected error occurred while loading the map.'}
           </p>
         </div>

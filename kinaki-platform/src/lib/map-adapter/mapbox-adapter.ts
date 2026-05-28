@@ -290,9 +290,19 @@ class MapboxAdapterClass implements MapAdapter {
   private flushEventQueue() {
     if (!this._map) return
     console.log(`[MapboxAdapter] Flushing ${this.eventQueue.length} queued events`)
+    const alreadyLoaded = this._map.loaded()
     while (this.eventQueue.length > 0) {
       const { event, handler } = this.eventQueue.shift()!
-      this._map.on(event, handler)
+      if (event === 'load' && alreadyLoaded) {
+        // The map already fired 'load' — re-registering via .on() won't re-fire it.
+        // Call the handler directly so callers (KinakiMap, PinManager) still get notified.
+        console.log('[MapboxAdapter] Firing queued load handler directly (map already loaded)')
+        try { handler() } catch (e) {
+          console.error('[MapboxAdapter] Error in queued load handler:', e)
+        }
+      } else {
+        this._map.on(event, handler)
+      }
     }
   }
 
