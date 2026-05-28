@@ -12,6 +12,20 @@ interface ProjectListClientProps {
 export default function ProjectListClient({ projects }: ProjectListClientProps) {
   const router = useRouter()
 
+  const handleToggleStatus = async (id: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'published' ? 'draft' : 'published'
+    try {
+      const res = await fetch(`/api/admin/projects/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      })
+      if (res.ok) router.refresh()
+    } catch (err) {
+      alert('Failed to update status')
+    }
+  }
+
   const handleDelete = async (id: string, title: string) => {
     if (confirm(`Delete project "${title}"? This cannot be undone.`)) {
       try {
@@ -62,13 +76,17 @@ export default function ProjectListClient({ projects }: ProjectListClientProps) 
                 <p className="text-[13px] text-stone-500 font-light">{project.city}, {project.country}</p>
               </td>
               <td className="px-8 py-6">
-                <span className={`px-3 py-1 text-[9px] uppercase tracking-[0.2em] rounded-full border ${
-                  project.status === 'published' 
-                    ? 'border-green-100 text-green-600 bg-green-50' 
-                    : 'border-amber-100 text-amber-600 bg-amber-50'
-                }`}>
+                <button
+                  onClick={() => handleToggleStatus(project.id, project.status)}
+                  title="Click to toggle status"
+                  className={`px-3 py-1 text-[9px] uppercase tracking-[0.2em] rounded-full border cursor-pointer hover:opacity-70 transition-opacity ${
+                    project.status === 'published'
+                      ? 'border-green-100 text-green-600 bg-green-50'
+                      : 'border-amber-100 text-amber-600 bg-amber-50'
+                  }`}
+                >
                   {project.status}
-                </span>
+                </button>
               </td>
               <td className="px-8 py-6 whitespace-nowrap">
                  {project.pin ? (
