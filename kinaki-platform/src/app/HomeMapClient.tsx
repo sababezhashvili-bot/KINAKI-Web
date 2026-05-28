@@ -115,7 +115,7 @@ export function HomeMapClient({ projects }: { projects: MapObject[] }) {
         console.log(`[HomeMapClient] Adding marker for ${item.title} at ${lat}, ${lng}`)
         adapter.addMarker(item.id, { lat, lng }, {
           className: 'kinaki-marker', // Use existing CSS class
-          size: isProject ? 11 : 6,
+          size: isProject ? 18 : 10,
           color: isProject ? '#1c1917' : '#57534e',
           onClick: () => {
             if (isProject) {
