@@ -30,15 +30,30 @@ export async function PATCH(req: Request) {
 
     if (!key) return new NextResponse('Missing key', { status: 400 })
 
+    // Only include fields that were explicitly provided — never pass undefined
+    // to Prisma because it validates required-field constraints on the create
+    // branch of upsert even when only the update path will be taken.
+    const updateData: Record<string, any> = {}
+    if (title     !== undefined) updateData.title     = title
+    if (content   !== undefined) updateData.content   = content
+    if (metaTitle !== undefined) updateData.metaTitle = metaTitle
+    if (metaDesc  !== undefined) updateData.metaDesc  = metaDesc
+
     const page = await prisma.page.upsert({
-      where: { key },
-      update: { title, content, metaTitle, metaDesc },
-      create: { key, title, content, metaTitle, metaDesc }
+      where:  { key },
+      update: updateData,
+      create: {
+        key,
+        title:     title    ?? key,   // required — fall back to key name
+        content:   content  ?? '{}',  // required — fall back to empty JSON
+        metaTitle: metaTitle ?? null,
+        metaDesc:  metaDesc  ?? null,
+      },
     })
 
     return NextResponse.json(page)
-  } catch (error) {
+  } catch (error: any) {
     console.error('[ADMIN_PAGES_PATCH]', error)
-    return new NextResponse('Internal Error', { status: 500 })
+    return new NextResponse(error?.message ?? 'Internal Error', { status: 500 })
   }
 }
