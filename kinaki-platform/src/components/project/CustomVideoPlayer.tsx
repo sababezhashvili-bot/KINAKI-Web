@@ -138,7 +138,7 @@ export function CustomVideoPlayer({ src, fileName }: CustomVideoPlayerProps) {
       <video
         ref={videoRef}
         src={src}
-        className="w-full h-full object-cover"
+        className="w-full h-full object-contain"
         preload="metadata"
         onClick={togglePlay}
         style={{ cursor: 'pointer' }}

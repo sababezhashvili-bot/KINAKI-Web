@@ -33,7 +33,7 @@ async function getProject(slug: string) {
         media: {
           select: {
             url: true, fileType: true, mimeType: true,
-            sortOrder: true, is360: true, mediaCategory: true, fileName: true,
+            sortOrder: true, displaySize: true, is360: true, mediaCategory: true, fileName: true,
           },
           orderBy: { sortOrder: 'asc' },
         },
@@ -242,8 +242,15 @@ export default async function ProjectDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {/* ── PHOTO GALLERY (full-width plansheet) ────────────── */}
-      {gallery.length > 0 && (
+      {/* ── PHOTO GALLERY (WYSIWYG layout from admin editor) ── */}
+      {photos.length > 0 && (
+        <GallerySection
+          media={photos.map((m: any) => ({ url: m.url, displaySize: m.displaySize ?? '1/2' }))}
+          title={project.title}
+        />
+      )}
+      {/* Legacy fallback for projects with no media items */}
+      {photos.length === 0 && gallery.length > 0 && (
         <GallerySection images={gallery} title={project.title} />
       )}
 
@@ -341,7 +348,7 @@ export default async function ProjectDetailPage({ params }: Props) {
       )}
 
       {/* ── LOCATION MAP ────────────────────────────────────── */}
-      {project.latitude && project.longitude && MAPBOX_TOKEN && (
+      {project.latitude != null && project.longitude != null && MAPBOX_TOKEN && (
         <div className="max-w-6xl mx-auto px-6 md:px-16 py-16">
           <h2 className="text-[10px] uppercase tracking-[0.45em] text-stone-400 mb-10 font-light">Location</h2>
           <div className="relative h-72 overflow-hidden bg-stone-100">

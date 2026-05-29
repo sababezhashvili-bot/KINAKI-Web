@@ -98,6 +98,7 @@ model Media {
   altText       String?
   caption       String?
   sortOrder     Int      @default(0)
+  displaySize   String   @default("1/2")
   is360         Boolean  @default(false)
   mediaCategory String   @default("photo")
   projectId     String?

@@ -70,6 +70,29 @@ export async function GET() {
   }
 }
 
+// PATCH — update sortOrder and/or displaySize for a single media item
+export async function PATCH(req: Request) {
+  const session = await getServerSession(authOptions)
+  if (!session) return new NextResponse('Unauthorized', { status: 401 })
+
+  try {
+    const body = await req.json()
+    const { id, sortOrder, displaySize, caption } = body
+    if (!id) return new NextResponse('Missing id', { status: 400 })
+
+    const data: Record<string, any> = {}
+    if (sortOrder   !== undefined) data.sortOrder   = sortOrder
+    if (displaySize !== undefined) data.displaySize = displaySize
+    if (caption     !== undefined) data.caption     = caption
+
+    const media = await prisma.media.update({ where: { id }, data })
+    return NextResponse.json(media)
+  } catch (err: any) {
+    console.error('[ADMIN_MEDIA_PATCH]', err)
+    return new NextResponse(err?.message ?? 'Internal Error', { status: 500 })
+  }
+}
+
 export async function DELETE(req: Request) {
   const session = await getServerSession(authOptions)
   if (!session) return new NextResponse('Unauthorized', { status: 401 })
