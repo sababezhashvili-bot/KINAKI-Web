@@ -27,6 +27,13 @@ export interface MarkerOptions {
   onDragEnd?: (coords: LngLat) => void
 }
 
+export interface CameraState {
+  center: LngLat
+  zoom: number
+  pitch: number
+  bearing: number
+}
+
 export interface MapAdapter {
   init(options: MapOptions): Promise<void>
   setStyle(styleUrl: string): void
@@ -49,6 +56,16 @@ export interface MapAdapter {
   isStyleLoaded(): boolean
   isReady(): boolean
   getMarkersInfo(): Array<{ id: string, lng: number, lat: number }>
+  setMarkerVisibility(id: string, visible: boolean): void
+  setMarkerActive(id: string | null): void
+  getCamera(): CameraState
+  flyToCamera(camera: Partial<CameraState> & { center: LngLat }, options?: object): void
+  stopMotion(): void
+  /** Add a GLB model as a 3D layer. Returns a handle, or null when the map is not ready. */
+  addModel(
+    placement: import('./model-layer').ModelPlacement,
+    opts?: Parameters<typeof import('./model-layer').addModelLayer>[3]
+  ): Promise<import('./model-layer').ModelLayerHandle | null>
 }
 
 export type MapProvider = 'mapbox' | 'maplibre'

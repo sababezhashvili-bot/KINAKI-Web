@@ -1,4 +1,5 @@
-import type { MapAdapter, MapOptions, LngLat, MarkerOptions } from './types'
+import type { MapAdapter, MapOptions, LngLat, MarkerOptions, CameraState } from './types'
+import { addModelLayer } from './model-layer'
 
 let mapboxgl: typeof import('mapbox-gl') | null = null
 
@@ -24,11 +25,9 @@ class MapboxAdapterClass implements MapAdapter {
     // If already initialized with this container, don't recreate
     if (this._map) {
       if (this._map.getContainer() === options.container) {
-        console.log('[MapboxAdapter] Reusing existing map instance')
         this.flushEventQueue()
         return
       } else {
-        console.log('[MapboxAdapter] Container changed. Cleaning up old map instance...')
         this.destroy()
       }
     }
@@ -47,7 +46,6 @@ class MapboxAdapterClass implements MapAdapter {
     if (typeof window !== 'undefined') {
       ;(window as any)._kinakiMapTokenStatus = token ? 'PRESENT' : 'MISSING'
       if (token) {
-        console.log(`[MapboxAdapter] Token found (starts with: ${token.substring(0, 8)}...)`)
       }
     }
 
@@ -108,57 +106,99 @@ class MapboxAdapterClass implements MapAdapter {
   }
 
   addMarker(id: string, coords: LngLat, opts: MarkerOptions = {}) {
-    if (!mapboxgl || !this._map) {
-      console.warn('[MapboxAdapter] Cannot add marker, map not ready', id)
-      return
-    }
-    
+    if (!mapboxgl || !this._map) return
+
     // Remove existing if it exists (idempotency)
-    if (this.markers.has(id)) {
-      this.removeMarker(id)
-    }
+    if (this.markers.has(id)) this.removeMarker(id)
 
-    console.log(`[MapboxAdapter] CREATING CUSTOM MARKER ${id} at`, coords)
-
+    // The outer element is positioned by Mapbox (via transform) — all visual
+    // styling and hover animation lives on the inner dot.
     const el = document.createElement('div')
     el.className = opts.className || 'kinaki-marker'
-    const size = opts.size || 20
+    el.dataset.markerId = id
+    const size = opts.size || 18
     el.style.width = `${size}px`
     el.style.height = `${size}px`
-    el.style.backgroundColor = opts.color || '#000'
-    el.style.borderRadius = '50%'
-    el.style.cursor = 'pointer'
-    el.style.border = '3px solid white'
-    el.style.boxShadow = '0 0 15px rgba(0,0,0,0.3)'
-    el.style.zIndex = '1000'
-    
+    el.style.cursor = opts.onClick ? 'pointer' : 'default'
+    if (opts.label) el.setAttribute('aria-label', opts.label)
+    if (opts.color) el.style.setProperty('--marker-color', opts.color)
+
+    const dot = document.createElement('span')
+    dot.className = 'kinaki-marker__dot'
+    el.appendChild(dot)
+
     if (opts.onClick) {
+      el.setAttribute('role', 'button')
+      el.setAttribute('tabindex', '0')
       el.addEventListener('click', (e) => {
         e.preventDefault()
         e.stopPropagation()
-        console.log('[MapboxAdapter] Marker clicked:', id)
         opts.onClick?.()
+      })
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          opts.onClick?.()
+        }
       })
     }
 
     const markerOptions: any = { element: el }
-    if (opts.draggable) {
-      markerOptions.draggable = true
-    }
+    if (opts.draggable) markerOptions.draggable = true
 
     const marker = new (mapboxgl as any).Marker(markerOptions)
       .setLngLat([Number(coords.lng), Number(coords.lat)])
       .addTo(this._map)
-    
+
     if (opts.draggable && opts.onDragEnd) {
       marker.on('dragend', () => {
         const lngLat = marker.getLngLat()
         opts.onDragEnd?.({ lng: lngLat.lng, lat: lngLat.lat })
       })
     }
-    
+
     this.markers.set(id, marker)
-    console.log(`[MapboxAdapter] CUSTOM MARKER ${id} ADDED TO MAP (draggable: ${!!opts.draggable})`)
+  }
+
+  setMarkerVisibility(id: string, visible: boolean) {
+    const el = this.markers.get(id)?.getElement() as HTMLElement | undefined
+    if (el) el.style.display = visible ? '' : 'none'
+  }
+
+  setMarkerActive(id: string | null) {
+    this.markers.forEach((m, key) => {
+      ;(m.getElement() as HTMLElement).classList.toggle('kinaki-marker--active', key === id)
+    })
+  }
+
+  getCamera(): CameraState {
+    const c = this._map?.getCenter()
+    return {
+      center: { lng: c?.lng ?? 0, lat: c?.lat ?? 0 },
+      zoom: this._map?.getZoom() ?? 0,
+      pitch: this._map?.getPitch() ?? 0,
+      bearing: this._map?.getBearing() ?? 0,
+    }
+  }
+
+  flyToCamera(camera: Partial<CameraState> & { center: LngLat }, options: object = {}) {
+    this._map?.flyTo({
+      center: [camera.center.lng, camera.center.lat],
+      ...(camera.zoom !== undefined ? { zoom: camera.zoom } : {}),
+      ...(camera.pitch !== undefined ? { pitch: camera.pitch } : {}),
+      ...(camera.bearing !== undefined ? { bearing: camera.bearing } : {}),
+      essential: true,
+      ...options,
+    })
+  }
+
+  stopMotion() {
+    this._map?.stop()
+  }
+
+  async addModel(placement: any, opts: any = {}) {
+    if (!this._map || !mapboxgl) return null
+    return addModelLayer(this._map, mapboxgl, placement, opts)
   }
 
   removeMarker(id: string) {
@@ -289,14 +329,12 @@ class MapboxAdapterClass implements MapAdapter {
 
   private flushEventQueue() {
     if (!this._map) return
-    console.log(`[MapboxAdapter] Flushing ${this.eventQueue.length} queued events`)
     const alreadyLoaded = this._map.loaded()
     while (this.eventQueue.length > 0) {
       const { event, handler } = this.eventQueue.shift()!
       if (event === 'load' && alreadyLoaded) {
         // The map already fired 'load' — re-registering via .on() won't re-fire it.
         // Call the handler directly so callers (KinakiMap, PinManager) still get notified.
-        console.log('[MapboxAdapter] Firing queued load handler directly (map already loaded)')
         try { handler() } catch (e) {
           console.error('[MapboxAdapter] Error in queued load handler:', e)
         }
@@ -310,7 +348,6 @@ class MapboxAdapterClass implements MapAdapter {
     if (this._map) {
       this._map.on(event, handler)
     } else {
-      console.log(`[MapboxAdapter] Queuing event: ${event}`)
       this.eventQueue.push({ event, handler })
     }
   }
@@ -328,7 +365,6 @@ class MapboxAdapterClass implements MapAdapter {
   }
 
   destroy() {
-    console.log('[MapboxAdapter] Destroying map instance and clearing markers')
     this.markers.forEach(m => m.remove())
     this.markers.clear()
     this._map?.remove()

@@ -3,6 +3,7 @@
 import React from 'react'
 import { EditControl } from '@/components/admin/EditControl'
 import ContactForm from './ContactForm'
+import { SITE } from '@/lib/site'
 
 interface ContactPageClientProps {
   page: any
@@ -85,7 +86,13 @@ export default function ContactPageClient({ page, content }: ContactPageClientPr
                     <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-1.5">
                       {item.label}
                     </p>
-                    <p className="text-[14px] font-light text-stone-700">{item.value}</p>
+                    {item.label === 'Phone' ? (
+                      <a href={SITE.phoneHref} className="text-[14px] font-light text-stone-700 hover:text-stone-900 transition-colors">{item.value}</a>
+                    ) : item.label === 'Email' ? (
+                      <a href={`mailto:${item.value}`} className="text-[14px] font-light text-stone-700 hover:text-stone-900 transition-colors">{item.value}</a>
+                    ) : (
+                      <p className="text-[14px] font-light text-stone-700">{item.value}</p>
+                    )}
                   </div>
                 ))}
             </div>

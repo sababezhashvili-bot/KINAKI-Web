@@ -191,6 +191,14 @@ export default async function ProjectDetailPage({ params }: Props) {
                   <div className="border-t border-stone-100 py-7">
                     <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Location</p>
                     <p className="text-[13px] text-stone-700 font-light leading-relaxed">{locationStr}</p>
+                    {project.latitude != null && project.longitude != null && (
+                      <Link
+                        href={`/?project=${project.slug}`}
+                        className="inline-block mt-3 text-[10px] uppercase tracking-[0.25em] text-stone-500 hover:text-stone-900 border-b border-stone-300 hover:border-stone-900 pb-0.5 transition-colors"
+                      >
+                        {models.length > 0 ? 'View in 3D on map →' : 'View on map →'}
+                      </Link>
+                    )}
                   </div>
                 )}
 

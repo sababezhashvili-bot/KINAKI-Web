@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 // Register the model-viewer web component type for TypeScript
-declare global {
+declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'model-viewer': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {

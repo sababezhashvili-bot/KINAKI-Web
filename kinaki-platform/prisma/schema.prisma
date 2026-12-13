@@ -41,6 +41,15 @@ model Project {
   pin             Pin?
   latitude        Float?
   longitude       Float?
+  // 3D model placement on the home map (model file = Media with category "model")
+  modelLat        Float?
+  modelLng        Float?
+  modelAltitude   Float     @default(0)
+  modelHeading    Float     @default(0)
+  modelScale      Float     @default(1)
+  camZoom         Float     @default(17.5)
+  camPitch        Float     @default(65)
+  camBearing      Float     @default(-20)
   category        Category  @relation(fields: [categoryId], references: [id])
 }
 

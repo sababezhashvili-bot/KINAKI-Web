@@ -1,13 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import Image from 'next/image'
-import { MapPin } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { ArrowUpRight, Box, MapPin, X } from 'lucide-react'
 
-interface Project {
+interface PanelProject {
   id: string
   slug: string
   title: string
@@ -18,178 +16,107 @@ interface Project {
   city: string
   country: string
   year: number
-  latitude?: number
-  longitude?: number
-  area?: string
-  landArea?: number
-  buildingArea?: number
+  area?: string | null
+  landArea?: number | null
+  buildingArea?: number | null
+  isDraft?: boolean
 }
 
 interface ProjectPreviewPanelProps {
-  project: Project | null
+  project: PanelProject | null
+  hasModel?: boolean
   onClose: () => void
 }
 
-export default function ProjectPreviewPanel({ project, onClose }: ProjectPreviewPanelProps) {
-  const router = useRouter()
-  const panelRef = useRef<HTMLDivElement>(null)
-
-  // Close on Escape
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
-
-  // Click outside
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        onClose()
-      }
-    }
-    if (project) document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [project, onClose])
+export default function ProjectPreviewPanel({ project, hasModel, onClose }: ProjectPreviewPanelProps) {
+  const stats = project
+    ? [
+        project.landArea ? { label: 'Land', value: `${project.landArea} m²` } : null,
+        project.buildingArea ? { label: 'Building', value: `${project.buildingArea} m²` } : null,
+        !project.landArea && !project.buildingArea && project.area ? { label: 'Area', value: project.area } : null,
+        { label: 'Year', value: String(project.year) },
+      ].filter(Boolean) as { label: string; value: string }[]
+    : []
 
   return (
     <AnimatePresence>
       {project && (
-        <motion.div
-          ref={panelRef}
+        <motion.aside
           key={project.id}
           initial={{ x: '100%', opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: '100%', opacity: 0 }}
-          transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-          className={cn(
-            'fixed right-0 top-0 bottom-0 z-30',
-            'w-full sm:w-[400px]',
-            'bg-white border-l border-stone-100 shadow-2xl',
-            'flex flex-col'
-          )}
+          transition={{ type: 'spring', damping: 30, stiffness: 260 }}
+          className="fixed right-0 top-12 bottom-0 z-30 w-full sm:w-[400px] bg-white border-l border-stone-100 shadow-2xl flex flex-col"
+          aria-label={`${project.title} preview`}
         >
-          {/* Close Button */}
           <button
             onClick={onClose}
-            className="absolute top-5 right-5 z-10 w-8 h-8 flex items-center justify-center bg-white border border-stone-200 hover:border-stone-900 transition-all group"
+            aria-label="Close project"
+            className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center bg-white/90 backdrop-blur border border-stone-200 hover:border-stone-900 transition-colors"
           >
-            <XIcon className="w-4 h-4 text-stone-500 group-hover:text-stone-900 transition-colors" />
+            <X size={15} className="text-stone-600" />
           </button>
 
-          {/* Cover Image */}
-          <div className="relative h-64 bg-stone-100 shrink-0 overflow-hidden">
+          <div className="relative h-60 bg-stone-100 shrink-0 overflow-hidden">
             {project.coverImage ? (
-              <Image
-                src={project.coverImage}
-                alt={project.title}
-                fill
-                className="object-cover"
-                sizes="400px"
-              />
+              <Image src={project.coverImage} alt={project.title} fill className="object-cover" sizes="400px" priority />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <PlaceholderIcon className="w-12 h-12 text-stone-300" />
+              <div className="absolute inset-0 flex items-center justify-center text-stone-300">
+                <Box size={36} strokeWidth={1} />
               </div>
             )}
-            {/* Category badge */}
-            <div className="absolute bottom-4 left-4">
-              <span className="bg-white text-[10px] uppercase tracking-[0.2em] text-stone-600 px-3 py-1.5 shadow-sm">
+            <div className="absolute bottom-4 left-4 flex gap-2">
+              <span className="bg-white text-[10px] uppercase tracking-[0.2em] text-stone-700 px-3 py-1.5">
                 {project.category}
               </span>
+              {hasModel && (
+                <span className="flex items-center gap-1.5 bg-stone-900 text-white text-[10px] uppercase tracking-[0.2em] px-3 py-1.5">
+                  <Box size={11} /> 3D
+                </span>
+              )}
+              {project.isDraft && (
+                <span className="bg-amber-100 text-amber-800 text-[10px] uppercase tracking-[0.2em] px-3 py-1.5">Draft</span>
+              )}
             </div>
           </div>
 
-          {/* Mini Map */}
-          {project.latitude && project.longitude && (
-            <div className="h-36 relative bg-stone-100 shrink-0 overflow-hidden border-t border-stone-100">
-              <img
-                src={`https://api.mapbox.com/styles/v1/mapbox/light-v11/static/pin-s+171717(${project.longitude},${project.latitude})/${project.longitude},${project.latitude},14,0/400x144@2x?access_token=${process.env.NEXT_PUBLIC_MAPBOX_TOKEN}`}
-                alt="Project location"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute bottom-2 left-3 flex items-center gap-1.5 bg-white/90 px-2 py-1 shadow-sm">
-                <MapPin size={10} className="text-stone-700" />
-                <span className="text-[9px] uppercase tracking-widest text-stone-600">
-                  {project.city}, {project.country}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Content */}
           <div className="flex-1 p-7 flex flex-col overflow-y-auto">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-2">
-              {project.city}, {project.country} · {project.year}
+            <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-3">
+              <MapPin size={11} />
+              {[project.city, project.country].filter(Boolean).join(', ')}
             </p>
 
-            <h2 className="text-2xl font-light text-stone-900 leading-snug mb-4">
-              {project.title}
-            </h2>
+            <h2 className="text-2xl font-light text-stone-900 leading-snug mb-4">{project.title}</h2>
 
-            <p className="text-[13px] text-stone-500 leading-relaxed mb-4">
-              {project.shortDesc}
-            </p>
-
-            {/* Quick stats */}
-            {(project.landArea || project.buildingArea || project.area) && (
-              <div className="flex gap-4 border-t border-stone-50 pt-4 mb-auto">
-                {project.landArea && (
-                  <div>
-                    <p className="text-[9px] uppercase tracking-widest text-stone-400">Land</p>
-                    <p className="text-[12px] text-stone-700 font-medium">{project.landArea} m²</p>
-                  </div>
-                )}
-                {project.buildingArea && (
-                  <div>
-                    <p className="text-[9px] uppercase tracking-widest text-stone-400">Building</p>
-                    <p className="text-[12px] text-stone-700 font-medium">{project.buildingArea} m²</p>
-                  </div>
-                )}
-                {!project.landArea && !project.buildingArea && project.area && (
-                  <div>
-                    <p className="text-[9px] uppercase tracking-widest text-stone-400">Area</p>
-                    <p className="text-[12px] text-stone-700 font-medium">{project.area}</p>
-                  </div>
-                )}
-              </div>
+            {project.shortDesc && (
+              <p className="text-[13px] text-stone-500 leading-relaxed mb-6">{project.shortDesc}</p>
             )}
 
-            <div className="pt-6">
-              <button
-                onClick={() =>
-                  router.push(`/projects/${project.categorySlug}/${project.slug}`)
-                }
-                className={cn(
-                  'w-full bg-stone-900 text-white text-[11px] uppercase tracking-[0.2em]',
-                  'py-3.5 hover:bg-stone-800 transition-colors'
-                )}
-              >
-                View Project
-              </button>
-            </div>
+            <dl className="grid grid-cols-2 gap-px bg-stone-100 border border-stone-100 mb-auto">
+              {stats.map(s => (
+                <div key={s.label} className="bg-white px-4 py-3.5">
+                  <dt className="text-[9px] uppercase tracking-[0.2em] text-stone-400 mb-1">{s.label}</dt>
+                  <dd className="text-[13px] text-stone-800">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {hasModel && (
+              <p className="mt-6 text-[10px] uppercase tracking-[0.18em] text-stone-400 leading-relaxed">
+                Drag to pan · Right-drag or Ctrl+drag to rotate &amp; tilt · Scroll to zoom
+              </p>
+            )}
+
+            <Link
+              href={`/projects/${project.categorySlug}/${project.slug}`}
+              className="mt-6 flex items-center justify-between w-full bg-stone-900 text-white text-[11px] uppercase tracking-[0.2em] px-6 py-4 hover:bg-black transition-colors"
+            >
+              View Project <ArrowUpRight size={15} />
+            </Link>
           </div>
-        </motion.div>
+        </motion.aside>
       )}
     </AnimatePresence>
-  )
-}
-
-function XIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="M3 3l10 10M13 3L3 13" />
-    </svg>
-  )
-}
-
-function PlaceholderIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
-      <rect x="3" y="3" width="18" height="18" rx="0" />
-      <path d="M3 15l5-5 4 4 3-3 5 5" />
-    </svg>
   )
 }

@@ -15,7 +15,7 @@ export async function POST(req: Request) {
 
     let fileType = 'image'
     if (mimeType?.includes('video')) fileType = 'video'
-    else if (fileName?.endsWith('.glb') || fileName?.endsWith('.gltf')) fileType = 'model'
+    else if (/\.(glb|gltf)$/i.test(fileName || '') || mediaCategory === 'model') fileType = 'model'
     else if (mimeType === 'application/pdf') fileType = 'pdf'
 
     const media = await prisma.media.create({

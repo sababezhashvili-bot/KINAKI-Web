@@ -11,7 +11,7 @@ export function CustomVideoPlayer({ src, fileName }: CustomVideoPlayerProps) {
   const videoRef   = useRef<HTMLVideoElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const hideTimer  = useRef<ReturnType<typeof setTimeout>>()
+  const hideTimer  = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const [playing,      setPlaying]      = useState(false)
   const [progress,     setProgress]     = useState(0)

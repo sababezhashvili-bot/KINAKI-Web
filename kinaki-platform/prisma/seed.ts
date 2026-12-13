@@ -45,7 +45,7 @@ async function main() {
       mapLng: 44.8271,
       mapZoom: 12.0,
       email: 'hello@kinaki.ge',
-      phone: '+995 555 000 000',
+      phone: '+995 599 259 259',
       address: 'Tbilisi, Georgia',
       socialLinks: JSON.stringify({ instagram: '', facebook: '', linkedin: '' }),
       defaultLocale: 'en',
@@ -79,7 +79,7 @@ async function main() {
       title: 'Contact',
       content: JSON.stringify({
         email: 'hello@kinaki.ge',
-        phone: '+995 555 000 000',
+        phone: '+995 599 259 259',
         address: 'Tbilisi, Georgia',
         businessHours: 'Mon–Fri, 10:00–18:00',
         formRecipient: 'hello@kinaki.ge',

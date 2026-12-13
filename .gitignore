@@ -27,3 +27,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .DS_Store
+
+# Secrets — never commit service-account keys
+*firebase-adminsdk*.json

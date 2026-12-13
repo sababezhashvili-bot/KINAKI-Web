@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Image as ImageIcon, Video, Globe, FileText, Box } from 'lucide-react'
 import LayoutMediaEditor, { type LayoutMediaItem } from './LayoutMediaEditor'
 
@@ -23,6 +23,8 @@ interface MediaManagerProps {
   initialMedia?: MediaItem[]
   currentCover?: string
   onSetCover?: (url: string) => void
+  /** Fires whenever the project's media list changes (used to detect an uploaded 3D model) */
+  onMediaChange?: (media: MediaItem[]) => void
 }
 
 // ── Tabs that use the WYSIWYG layout editor
@@ -37,11 +39,13 @@ const TABS: { id: MediaCategory; label: string; icon: React.ReactNode; accept: s
 ]
 
 export default function MediaManager({
-  projectId, initialMedia = [], currentCover, onSetCover,
+  projectId, initialMedia = [], currentCover, onSetCover, onMediaChange,
 }: MediaManagerProps) {
   const [media,     setMedia]     = useState<MediaItem[]>(initialMedia)
   const [activeTab, setActiveTab] = useState<MediaCategory>('photo')
   const [isUploading, setIsUploading] = useState(false)
+
+  useEffect(() => { onMediaChange?.(media) }, [media]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabConfig = TABS.find(t => t.id === activeTab)!
 
@@ -76,22 +80,28 @@ export default function MediaManager({
     setIsUploading(true)
     try {
       for (const file of Array.from(files)) {
+        // Browsers report an empty MIME type for .glb/.gltf — give storage a real one
+        const lower = file.name.toLowerCase()
+        const contentType = file.type
+          || (lower.endsWith('.glb') ? 'model/gltf-binary'
+            : lower.endsWith('.gltf') ? 'model/gltf+json'
+            : 'application/octet-stream')
         const signRes = await fetch('/api/admin/media/sign', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fileName: file.name, fileType: file.type, mediaCategory: activeTab }),
+          body: JSON.stringify({ fileName: file.name, fileType: contentType, mediaCategory: activeTab }),
         })
         if (!signRes.ok) throw new Error(await signRes.text())
         const { signedUrl, path } = await signRes.json()
 
-        const upRes = await fetch(signedUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file })
+        const upRes = await fetch(signedUrl, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file })
         if (!upRes.ok) throw new Error(`Storage upload failed: ${upRes.status}`)
 
         const regRes = await fetch('/api/admin/media/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            path, fileName: file.name, mimeType: file.type, size: file.size,
+            path, fileName: file.name, mimeType: contentType, size: file.size,
             mediaCategory: activeTab, is360: activeTab === 'panorama', projectId,
           }),
         })

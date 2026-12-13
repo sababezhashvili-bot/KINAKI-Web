@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { XIcon } from 'lucide-react'
 import Image from 'next/image'
 import LoginModal from '@/components/auth/LoginModal'
+import { SITE } from '@/lib/site'
 
 const PROJECT_CATEGORIES = [
   { label: 'Architecture', slug: 'architecture' },
@@ -42,8 +43,8 @@ export default function Navbar() {
   return (
     <>
       <nav 
-        className="fixed top-0 left-0 right-0 z-40 bg-white border-b border-stone-100 flex items-center justify-between h-9 transition-all duration-300 !px-8"
-        style={{ backgroundColor: '#ffffff', opacity: 1 }}
+        className="fixed top-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-md border-b border-stone-100 flex items-center justify-between h-12 px-5 md:px-8"
+        aria-label="Main navigation"
       >
         {/* Logo */}
         <Link
@@ -108,16 +109,12 @@ export default function Navbar() {
 
         {/* Right: Login + Language + mobile hamburger */}
         <div className="pointer-events-auto flex items-center gap-5">
-          {/* Language Toggle */}
-          <div className="hidden md:flex items-center gap-2.5 mr-2 pr-5 border-r border-stone-100">
-            <button className="text-[10px] tracking-[0.2em] font-medium text-stone-900">
-              GE
-            </button>
-            <span className="text-stone-200 text-[10px] font-thin">|</span>
-            <button className="text-[10px] tracking-[0.2em] font-light text-stone-400 hover:text-stone-900 transition-colors">
-              EN
-            </button>
-          </div>
+          <a
+            href={SITE.phoneHref}
+            className="hidden lg:block text-[11px] tracking-[0.18em] text-stone-500 hover:text-stone-900 transition-colors tabular-nums"
+          >
+            {SITE.phone}
+          </a>
 
           {session ? (
             <div className="hidden md:flex items-center gap-4">
@@ -205,6 +202,9 @@ export default function Navbar() {
                   </Link>
                 ))}
               </div>
+              <a href={SITE.phoneHref} className="block text-[13px] tracking-[0.15em] text-stone-500 tabular-nums">
+                {SITE.phone}
+              </a>
               {session ? (
                 <Link
                   href="/admin/dashboard"

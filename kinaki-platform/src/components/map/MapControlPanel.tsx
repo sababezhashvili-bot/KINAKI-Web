@@ -10,12 +10,15 @@ interface MapControlPanelProps {
   adapter?: MapAdapter | null
   projectCounts?: { architecture: number; interior: number; furniture: number }
   isMobile?: boolean
+  /** Called when a Projects-group toggle (architecture / interior / furniture) flips */
+  onProjectLayerToggle?: (layerId: string, active: boolean) => void
 }
 
 export default function MapControlPanel({
   adapter,
   projectCounts = { architecture: 0, interior: 0, furniture: 0 },
   isMobile = false,
+  onProjectLayerToggle,
 }: MapControlPanelProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeLayers, setActiveLayers] = useState<Record<string, boolean>>(() => {
@@ -111,21 +114,22 @@ export default function MapControlPanel({
       } else if (layer.id === 'waters') {
         currentAdapter.setWaterHighlight(newValue)
       } else if (layer.id.includes('Projects')) {
-        // External marker logic
+        onProjectLayerToggle?.(layer.id, newValue)
       } else {
         layer.mapboxLayers.forEach(id => {
           currentAdapter.setLayerVisibility(id, newValue)
         })
       }
     },
-    [adapter, activeLayers]
+    [adapter, activeLayers, onProjectLayerToggle]
   )
 
   const resetToDefault = useCallback(() => {
     const fresh: Record<string, boolean> = {}
     LAYER_REGISTRY.forEach(layer => {
       fresh[layer.id] = layer.defaultActive
-      
+      if (layer.group === 'Projects') onProjectLayerToggle?.(layer.id, layer.defaultActive)
+
       if (adapter) {
         if (layer.id === 'terrain') {
           adapter.setTerrain(layer.defaultActive)
@@ -139,7 +143,7 @@ export default function MapControlPanel({
       }
     })
     setActiveLayers(fresh)
-  }, [adapter])
+  }, [adapter, onProjectLayerToggle])
 
   const renderGroup = (groupName: 'Labels' | 'Projects' | 'Options') => {
     const items = LAYER_REGISTRY.filter(l => l.group === groupName)

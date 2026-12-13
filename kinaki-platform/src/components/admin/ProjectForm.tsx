@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
 import MediaManager from './MediaManager'
 import PinManager from './PinManager'
+import dynamic from 'next/dynamic'
+import type { ModelPlacementValue } from './ModelPlacementEditor'
+
+const ModelPlacementEditor = dynamic(() => import('./ModelPlacementEditor'), { ssr: false })
 
 interface ProjectFormProps {
   initialData?: any
@@ -38,6 +42,21 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
     featured: initialData?.featured || false,
     latitude: initialData?.latitude ?? initialData?.pin?.lat ?? 42.1,
     longitude: initialData?.longitude ?? initialData?.pin?.lng ?? 44.2,
+  })
+
+  const initialModel = (initialData?.media || []).find(
+    (m: any) => m.mediaCategory === 'model' || m.fileType === 'model'
+  )
+  const [modelUrl, setModelUrl] = useState<string | null>(initialModel?.url ?? null)
+  const [placement, setPlacement] = useState<ModelPlacementValue>({
+    modelLat: initialData?.modelLat ?? initialData?.latitude ?? initialData?.pin?.lat ?? 42.1,
+    modelLng: initialData?.modelLng ?? initialData?.longitude ?? initialData?.pin?.lng ?? 44.2,
+    modelAltitude: initialData?.modelAltitude ?? 0,
+    modelHeading: initialData?.modelHeading ?? 0,
+    modelScale: initialData?.modelScale ?? 1,
+    camZoom: initialData?.camZoom ?? 17.5,
+    camPitch: initialData?.camPitch ?? 65,
+    camBearing: initialData?.camBearing ?? -20,
   })
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -78,7 +97,8 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          lat: latNum, 
+          ...placement,
+          lat: latNum,
           lng: lngNum
         })
       })
@@ -327,8 +347,38 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
           initialMedia={initialData?.media || []} 
           currentCover={formData.coverImage}
           onSetCover={(url) => setFormData(prev => ({ ...prev, coverImage: url }))}
+          onMediaChange={(items) => {
+            const m = items.find(i => i.mediaCategory === 'model' || i.fileType === 'model')
+            setModelUrl(m?.url ?? null)
+          }}
         />
       </section>
+
+      {/* 3D model placement on the home map */}
+      {initialData?.id && (
+        <section className="bg-white border border-stone-100 p-10 space-y-6">
+          <div>
+            <h2 className="text-[11px] uppercase tracking-[0.3em] font-bold text-stone-900">3D Model on Map</h2>
+            <p className="text-[10px] text-stone-400 uppercase tracking-widest mt-1 leading-relaxed">
+              When a visitor clicks this project on the map, the camera flies in and the model appears exactly as placed here.
+            </p>
+          </div>
+          {modelUrl ? (
+            <ModelPlacementEditor
+              modelUrl={modelUrl}
+              projectLat={parseFloat(String(formData.latitude)) || placement.modelLat}
+              projectLng={parseFloat(String(formData.longitude)) || placement.modelLng}
+              value={placement}
+              onChange={setPlacement}
+            />
+          ) : (
+            <div className="py-12 border border-dashed border-stone-200 text-center text-[10px] uppercase tracking-[0.2em] text-stone-400">
+              Upload a GLB / GLTF file in the “3D Model” tab above to place it on the map
+            </div>
+          )}
+          <p className="text-[10px] text-stone-400 uppercase tracking-widest">Remember to press “Save Project” to store the placement.</p>
+        </section>
+      )}
 
 
       {/* Actions Bar - Simplified, non-sticky to prevent covering fields */}

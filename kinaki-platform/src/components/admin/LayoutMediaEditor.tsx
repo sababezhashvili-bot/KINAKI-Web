@@ -212,7 +212,7 @@ export default function LayoutMediaEditor({
   const [isUploading, setIsUploading] = useState(false)
   const [isSaving,    setIsSaving]    = useState(false)
   const [activeId,    setActiveId]    = useState<string | null>(null)
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>()
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),

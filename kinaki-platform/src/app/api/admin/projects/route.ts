@@ -5,6 +5,25 @@ import { authOptions } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
 // GET /api/admin/projects - List all projects with draft status
+function num(v: unknown, fallback: number | undefined = undefined): number | undefined {
+  if (v === undefined || v === null || v === '') return fallback
+  const n = parseFloat(String(v))
+  return isNaN(n) ? fallback : n
+}
+
+function placementData(body: any) {
+  return {
+    modelLat: num(body.modelLat),
+    modelLng: num(body.modelLng),
+    modelAltitude: num(body.modelAltitude),
+    modelHeading: num(body.modelHeading),
+    modelScale: num(body.modelScale),
+    camZoom: num(body.camZoom),
+    camPitch: num(body.camPitch),
+    camBearing: num(body.camBearing),
+  }
+}
+
 export async function GET() {
   const session = await getServerSession(authOptions)
   if (!session) {
@@ -91,13 +110,13 @@ export async function POST(req: Request) {
         locationAddress: body.locationAddress || null,
         latitude: lat,
         longitude: lng,
+        ...placementData(body),
         pin: lat !== null && lng !== null ? {
           create: { lat, lng, visible: true }
         } : undefined
       }
     })
 
-    console.log('[ADMIN_PROJECTS_POST] Saved project:', project)
 
     revalidatePath('/')
     revalidatePath('/admin/dashboard')

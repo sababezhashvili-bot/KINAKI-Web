@@ -31,6 +31,8 @@ export default async function EditProjectPage({ params }: Props) {
         locationAddress: true,
         latitude: true,
         longitude: true,
+        modelLat: true, modelLng: true, modelAltitude: true, modelHeading: true, modelScale: true,
+        camZoom: true, camPitch: true, camBearing: true,
         status: true,
         featured: true,
         sortOrder: true,

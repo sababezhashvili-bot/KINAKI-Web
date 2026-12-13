@@ -3,7 +3,6 @@
 import React, { useCallback, useRef, useState, useEffect } from 'react'
 import KinakiMap from './KinakiMap'
 import type { MapAdapter, LngLat } from '@/lib/map-adapter/types'
-import ProjectMarkers from './ProjectMarkers'
 
 interface MainMapProps {
   interactive?: boolean
@@ -57,14 +56,6 @@ export default function MainMap({
       defaultCenter={initialCenter}
       defaultZoom={initialZoom}
     >
-      {adapter && projects.length > 0 && (
-        <ProjectMarkers
-          adapter={adapter}
-          projects={projects}
-          onMarkerClick={onMarkerClick || (() => {})}
-          visibleCategories={{ architecture: true, 'interior-design': true, 'furniture-design': true }}
-        />
-      )}
       {children}
     </KinakiMap>
   )

@@ -1,7 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
+
+function num(v: unknown, fallback: number | undefined = undefined): number | undefined {
+  if (v === undefined || v === null || v === '') return fallback
+  const n = parseFloat(String(v))
+  return isNaN(n) ? fallback : n
+}
+
+function placementData(body: any) {
+  return {
+    modelLat: num(body.modelLat),
+    modelLng: num(body.modelLng),
+    modelAltitude: num(body.modelAltitude),
+    modelHeading: num(body.modelHeading),
+    modelScale: num(body.modelScale),
+    camZoom: num(body.camZoom),
+    camPitch: num(body.camPitch),
+    camBearing: num(body.camBearing),
+  }
+}
 
 export async function GET(
   req: NextRequest,
@@ -28,6 +48,8 @@ export async function GET(
       locationAddress: true,
       latitude: true,
       longitude: true,
+      modelLat: true, modelLng: true, modelAltitude: true, modelHeading: true, modelScale: true,
+      camZoom: true, camPitch: true, camBearing: true,
       status: true,
       featured: true,
       sortOrder: true,
@@ -49,7 +71,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession()
+  const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { id } = await params
@@ -90,6 +112,7 @@ export async function PATCH(
         locationAddress: body.locationAddress !== undefined ? body.locationAddress : undefined,
         latitude: lat,
         longitude: lng,
+        ...placementData(body),
         pin: lat !== null && lng !== null ? {
           upsert: {
             create: { lat, lng, visible: true },
@@ -113,12 +136,18 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession()
+  const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { id } = await params
   try {
-    await prisma.project.delete({ where: { id } })
+    await prisma.$transaction([
+      prisma.media.deleteMany({ where: { projectId: id } }),
+      prisma.project.delete({ where: { id } }),
+    ])
+    revalidatePath('/')
+    revalidatePath('/admin/dashboard')
+    revalidatePath('/projects', 'layout')
     return NextResponse.json({ success: true })
   } catch (error) {
     return NextResponse.json({ error: 'Delete failed' }, { status: 500 })

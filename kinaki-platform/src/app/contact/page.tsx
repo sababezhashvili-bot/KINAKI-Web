@@ -4,6 +4,7 @@ export const revalidate = 0
 import { prisma } from '@/lib/db'
 import type { Metadata } from 'next'
 import ContactPageClient from './ContactPageClient'
+import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Contact',
@@ -19,11 +20,14 @@ export default async function ContactPage() {
   }
 
   if (!page) {
-    return <ContactPageClient page={{ title: 'Contact', content: '{}' } as any} content={{}} />
+    return <ContactPageClient page={{ title: 'Contact', content: '{}' } as any} content={{ phone: SITE.phone }} />
   }
 
   let content: Record<string, any> = {}
   try { content = JSON.parse(page.content) } catch {}
+
+  // The studio's phone number is fixed site-wide
+  content.phone = SITE.phone
 
   return <ContactPageClient page={page} content={content} />
 }

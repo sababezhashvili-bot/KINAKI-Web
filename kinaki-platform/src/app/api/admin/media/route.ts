@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
       let fileType = 'image'
       if (file.type.includes('video')) fileType = 'video'
-      else if (file.name.endsWith('.glb') || file.name.endsWith('.gltf')) fileType = 'model'
+      else if (/\.(glb|gltf)$/i.test(file.name)) fileType = 'model'
       else if (file.type.includes('gif')) fileType = 'gif'
       else if (file.type === 'application/pdf') fileType = 'pdf'
 
