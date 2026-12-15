@@ -45,6 +45,25 @@ async function getProject(slug: string) {
   }
 }
 
+async function getSiblings(categoryId: string, slug: string) {
+  try {
+    const list = await prisma.project.findMany({
+      where: { categoryId, status: 'published' },
+      orderBy: [{ featured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
+      select: { slug: true, title: true, coverImage: true },
+    })
+    if (list.length < 2) return { prev: null, next: null }
+    const i = list.findIndex(p => p.slug === slug)
+    if (i === -1) return { prev: null, next: null }
+    return {
+      prev: list[(i - 1 + list.length) % list.length],
+      next: list[(i + 1) % list.length],
+    }
+  } catch {
+    return { prev: null, next: null }
+  }
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   let project: any = null
@@ -83,6 +102,7 @@ export default async function ProjectDetailPage({ params }: Props) {
     ? photos.map((m: any) => m.url)
     : parseJsonArray(project.gallery || '[]')
 
+  const { next } = await getSiblings(project.categoryId, project.slug)
   const services  = parseJsonArray(project.services || '[]')
   const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
 
@@ -104,13 +124,13 @@ export default async function ProjectDetailPage({ params }: Props) {
             sizes="100vw"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/65" />
 
         {/* Breadcrumb */}
         <div className="absolute top-28 left-8 md:left-16">
           <Link
             href={`/projects/${project.category?.slug}`}
-            className="text-[9px] uppercase tracking-[0.4em] text-white/50 hover:text-white/80 transition-colors"
+            className="text-[10px] uppercase tracking-[0.35em] text-white/80 hover:text-white transition-colors drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]"
           >
             ← {project.category?.name || 'Projects'}
           </Link>
@@ -119,7 +139,7 @@ export default async function ProjectDetailPage({ params }: Props) {
         {/* Title block */}
         <div className="absolute bottom-14 left-8 md:left-16 right-8 md:right-16">
           <EditControl type="edit" label="Edit Hero & Title" href={`/admin/projects/${project.id}`}>
-            <p className="text-[9px] uppercase tracking-[0.4em] text-white/40 mb-3">
+            <p className="text-[10px] uppercase tracking-[0.35em] text-white/70 mb-3 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
               {project.city}{project.country ? `, ${project.country}` : ''}
               {project.year ? ` — ${project.year}` : ''}
             </p>
@@ -163,7 +183,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                 {/* Category — full width */}
                 {project.category?.name && (
                   <div className="pb-7">
-                    <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Category</p>
+                    <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Category</p>
                     <p className="text-[13px] text-stone-700 font-light">{project.category.name}</p>
                   </div>
                 )}
@@ -173,13 +193,13 @@ export default async function ProjectDetailPage({ params }: Props) {
                   <div className={`grid gap-x-6 gap-y-7 border-t border-stone-100 py-7 ${project.year && project.client ? 'grid-cols-2' : 'grid-cols-1'}`}>
                     {project.year && (
                       <div>
-                        <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Year</p>
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Year</p>
                         <p className="text-[13px] text-stone-700 font-light">{project.year}</p>
                       </div>
                     )}
                     {project.client && (
                       <div>
-                        <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Client</p>
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Client</p>
                         <p className="text-[13px] text-stone-700 font-light">{project.client}</p>
                       </div>
                     )}
@@ -189,7 +209,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                 {/* Location — full width */}
                 {locationStr && (
                   <div className="border-t border-stone-100 py-7">
-                    <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Location</p>
+                    <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Location</p>
                     <p className="text-[13px] text-stone-700 font-light leading-relaxed">{locationStr}</p>
                     {project.latitude != null && project.longitude != null && (
                       <Link
@@ -207,25 +227,25 @@ export default async function ProjectDetailPage({ params }: Props) {
                   <div className="grid grid-cols-2 gap-x-6 gap-y-7 border-t border-stone-100 pt-7">
                     {project.landArea && (
                       <div>
-                        <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Land Area</p>
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Land Area</p>
                         <p className="text-[13px] text-stone-700 font-light">{project.landArea} m²</p>
                       </div>
                     )}
                     {project.buildingArea && (
                       <div>
-                        <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Building Area</p>
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Building Area</p>
                         <p className="text-[13px] text-stone-700 font-light">{project.buildingArea} m²</p>
                       </div>
                     )}
                     {project.area && (
                       <div>
-                        <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Total Area</p>
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Total Area</p>
                         <p className="text-[13px] text-stone-700 font-light">{project.area}</p>
                       </div>
                     )}
                     {project.designDate && (
                       <div>
-                        <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Design Date</p>
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Design Date</p>
                         <p className="text-[13px] text-stone-700 font-light">
                           {new Date(project.designDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
                         </p>
@@ -237,7 +257,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                 {/* Services */}
                 {services.length > 0 && (
                   <div className="border-t border-stone-100 pt-7 mt-7">
-                    <p className="text-[9px] uppercase tracking-[0.3em] text-stone-300 mb-1.5">Services</p>
+                    <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 mb-1.5">Services</p>
                     <p className="text-[13px] text-stone-700 font-light whitespace-pre-line leading-relaxed">
                       {services.join('\n')}
                     </p>
@@ -374,8 +394,29 @@ export default async function ProjectDetailPage({ params }: Props) {
         </div>
       )}
 
-      {/* Bottom spacer */}
-      <div className="h-20" />
+      {/* ── NEXT PROJECT ────────────────────────────────────── */}
+      {next && (
+        <Link
+          href={`/projects/${categorySlug}/${next.slug}`}
+          className="group relative block h-[46vh] min-h-[320px] overflow-hidden bg-stone-900"
+        >
+          {next.coverImage && (
+            <Image
+              src={next.coverImage}
+              alt={next.title}
+              fill
+              sizes="100vw"
+              className="object-cover opacity-60 group-hover:opacity-75 group-hover:scale-[1.03] transition-all duration-1000 ease-out"
+            />
+          )}
+          <div className="absolute inset-0 flex flex-col justify-end px-6 md:px-16 pb-12">
+            <p className="text-[10px] uppercase tracking-[0.4em] text-white/70 mb-3">Next project</p>
+            <p className="text-3xl md:text-5xl font-light text-white tracking-tight">
+              {next.title} <span className="inline-block transition-transform duration-500 group-hover:translate-x-2">→</span>
+            </p>
+          </div>
+        </Link>
+      )}
     </article>
   )
 }

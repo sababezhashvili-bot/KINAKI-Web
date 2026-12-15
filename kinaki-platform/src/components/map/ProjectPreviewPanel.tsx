@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -29,6 +30,14 @@ interface ProjectPreviewPanelProps {
 }
 
 export default function ProjectPreviewPanel({ project, hasModel, onClose }: ProjectPreviewPanelProps) {
+  const [mobile, setMobile] = useState(false)
+  useEffect(() => {
+    const check = () => setMobile(window.innerWidth < 640)
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [])
+
   const stats = project
     ? [
         project.landArea ? { label: 'Land', value: `${project.landArea} m²` } : null,
@@ -43,11 +52,11 @@ export default function ProjectPreviewPanel({ project, hasModel, onClose }: Proj
       {project && (
         <motion.aside
           key={project.id}
-          initial={{ x: '100%', opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: '100%', opacity: 0 }}
+          initial={mobile ? { y: '100%', opacity: 0 } : { x: '100%', opacity: 0 }}
+          animate={{ x: 0, y: 0, opacity: 1 }}
+          exit={mobile ? { y: '100%', opacity: 0 } : { x: '100%', opacity: 0 }}
           transition={{ type: 'spring', damping: 30, stiffness: 260 }}
-          className="fixed right-0 top-12 bottom-0 z-30 w-full sm:w-[400px] bg-white border-l border-stone-100 shadow-2xl flex flex-col"
+          className="fixed inset-x-0 bottom-0 h-[48vh] sm:h-auto sm:inset-x-auto sm:right-0 sm:top-12 z-30 w-full sm:w-[400px] bg-white border-t sm:border-t-0 sm:border-l border-stone-100 shadow-2xl flex flex-col"
           aria-label={`${project.title} preview`}
         >
           <button
@@ -58,7 +67,7 @@ export default function ProjectPreviewPanel({ project, hasModel, onClose }: Proj
             <X size={15} className="text-stone-600" />
           </button>
 
-          <div className="relative h-60 bg-stone-100 shrink-0 overflow-hidden">
+          <div className="relative h-32 sm:h-60 bg-stone-100 shrink-0 overflow-hidden">
             {project.coverImage ? (
               <Image src={project.coverImage} alt={project.title} fill className="object-cover" sizes="400px" priority />
             ) : (
@@ -81,7 +90,7 @@ export default function ProjectPreviewPanel({ project, hasModel, onClose }: Proj
             </div>
           </div>
 
-          <div className="flex-1 p-7 flex flex-col overflow-y-auto">
+          <div className="flex-1 p-5 sm:p-7 flex flex-col overflow-y-auto">
             <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-3">
               <MapPin size={11} />
               {[project.city, project.country].filter(Boolean).join(', ')}

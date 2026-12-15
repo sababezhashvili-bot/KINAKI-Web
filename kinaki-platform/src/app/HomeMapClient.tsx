@@ -165,7 +165,12 @@ export function HomeMapClient({ projects }: { projects: MapObject[] }) {
       {
         duration: 3400,
         curve: 1.5,
-        padding: { top: 0, bottom: 0, left: 0, right: isMobile ? 0 : PANEL_WIDTH },
+        padding: {
+          top: 0,
+          bottom: isMobile ? Math.round(window.innerHeight * 0.48) : 0,
+          left: 0,
+          right: isMobile ? 0 : PANEL_WIDTH,
+        },
       }
     )
 
@@ -292,7 +297,7 @@ export function HomeMapClient({ projects }: { projects: MapObject[] }) {
         {selected && (
           <div
             className={cn(
-              'absolute z-20 bottom-8 left-1/2 -translate-x-1/2 flex items-stretch bg-white/95 backdrop-blur border border-stone-200 shadow-lg',
+              'absolute z-20 top-16 md:top-auto md:bottom-8 left-1/2 -translate-x-1/2 flex items-stretch bg-white/95 backdrop-blur border border-stone-200 shadow-lg',
               !isMobile && 'left-[calc(50%-200px)]'
             )}
           >

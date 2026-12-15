@@ -98,7 +98,7 @@ export default function ContactPageClient({ page, content }: ContactPageClientPr
             </div>
           </EditControl>
 
-          {content.social && (
+          {content.social && Object.values(content.social as Record<string, string>).some(Boolean) && (
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-1.5">Social</p>
               <div className="flex gap-5 mt-2">

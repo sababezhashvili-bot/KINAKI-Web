@@ -40,6 +40,23 @@ export default function Navbar() {
     setMobileOpen(false)
   }, [pathname])
 
+  // Esc closes menus; lock page scroll while the mobile menu is open
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false)
+        setProjectsOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [mobileOpen])
+
   return (
     <>
       <nav 
@@ -68,7 +85,13 @@ export default function Navbar() {
             onMouseEnter={handleProjectsEnter}
             onMouseLeave={handleProjectsLeave}
           >
-            <button className={cn('nav-link', projectsOpen && 'nav-link--active')}>
+            <button
+              className={cn('nav-link', (projectsOpen || pathname.startsWith('/projects')) && 'nav-link--active')}
+              aria-haspopup="true"
+              aria-expanded={projectsOpen}
+              onFocus={handleProjectsEnter}
+              onClick={() => setProjectsOpen(p => !p)}
+            >
               Projects
             </button>
 
@@ -88,7 +111,8 @@ export default function Navbar() {
                       <Link
                         key={cat.slug}
                         href={`/projects/${cat.slug}`}
-                        className="block px-5 py-2.5 text-[12px] tracking-wide text-stone-600 hover:text-stone-900 hover:bg-stone-50 transition-all"
+                        className="block px-5 py-2.5 text-[12px] tracking-wide text-stone-600 hover:text-stone-900 hover:bg-stone-50 focus-visible:text-stone-900 focus-visible:bg-stone-50 outline-none transition-all"
+                        onClick={() => setProjectsOpen(false)}
                       >
                         {cat.label}
                       </Link>
@@ -99,10 +123,10 @@ export default function Navbar() {
             </AnimatePresence>
           </div>
 
-          <Link href="/about" className="nav-link">
+          <Link href="/about" className={cn('nav-link', pathname === '/about' && 'nav-link--active')}>
             About Us
           </Link>
-          <Link href="/contact" className="nav-link">
+          <Link href="/contact" className={cn('nav-link', pathname === '/contact' && 'nav-link--active')}>
             Contact
           </Link>
         </div>
@@ -145,6 +169,7 @@ export default function Navbar() {
             className="md:hidden p-1"
             onClick={() => setMobileOpen(p => !p)}
             aria-label="Menu"
+            aria-expanded={mobileOpen}
           >
             <span className={cn('hamburger-icon', mobileOpen && 'hamburger-icon--open')} />
           </button>
@@ -165,7 +190,7 @@ export default function Navbar() {
               <Link href="/" className="text-[13px] tracking-[0.35em] uppercase font-light text-stone-900">
                 KINAKI
               </Link>
-              <button onClick={() => setMobileOpen(false)} className="p-1">
+              <button onClick={() => setMobileOpen(false)} className="p-1" aria-label="Close menu">
                 <XIcon className="w-5 h-5 text-stone-600" />
               </button>
             </div>

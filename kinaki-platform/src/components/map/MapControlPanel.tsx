@@ -189,7 +189,7 @@ export default function MapControlPanel({
   return (
     <div className={cn(
       "absolute z-20 transition-all duration-300",
-      isMobile ? "bottom-8 right-8" : "left-8 top-1/2 -translate-y-1/2"
+      isMobile ? "top-16 left-4" : "left-8 top-1/2 -translate-y-1/2"
     )}>
       <div className="relative group">
         {/* Toggle Button */}
@@ -215,7 +215,7 @@ export default function MapControlPanel({
               className={cn(
                 "absolute bg-white border border-stone-100 shadow-xl p-8 custom-map-panel",
                 isMobile 
-                  ? "bottom-16 right-0 w-[240px]" 
+                  ? "top-14 left-0 w-[240px]" 
                   : "left-16 top-0 w-[260px]"
               )}
             >
