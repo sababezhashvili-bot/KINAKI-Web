@@ -19,6 +19,8 @@ interface ProjectFormProps {
 export default function ProjectForm({ initialData, categories, allProjects = [] }: ProjectFormProps) {
   const router = useRouter()
   const [isSaving, setIsSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [slugTouched, setSlugTouched] = useState(!!initialData?.id)
   
   const [formData, setFormData] = useState({
     title: initialData?.title || '',
@@ -61,10 +63,18 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
-    }))
+    if (name === 'slug') setSlugTouched(true)
+    setFormError(null)
+    setFormData(prev => {
+      const next = { ...prev, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value }
+      // New project: derive the slug from the title until the user edits it
+      if (name === 'title' && !slugTouched) {
+        next.slug = String(value)
+          .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      }
+      return next
+    })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -75,17 +85,17 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
     const lngNum = parseFloat(formData.longitude.toString())
     
     if (!formData.title?.trim()) {
-      alert("Project title is required")
+      setFormError('Project title is required')
       return
     }
 
     if (isNaN(latNum) || isNaN(lngNum)) {
-      alert("Latitude and longitude must be valid numeric coordinates")
+      setFormError('Latitude and longitude must be valid numeric coordinates')
       return
     }
 
     setIsSaving(true)
-    console.log('[ProjectForm] Submitting data to API:', { ...formData, lat: latNum, lng: lngNum })
+    setFormError(null)
     
     try {
       const url = initialData?.id 
@@ -119,7 +129,7 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
       }
     } catch (err: any) {
       console.error('[ProjectForm Error]', err)
-      alert(`Save Failed: ${err.message}`)
+      setFormError(`Save failed: ${err.message}`)
     } finally {
       setIsSaving(false)
     }
@@ -381,8 +391,12 @@ export default function ProjectForm({ initialData, categories, allProjects = [] 
       )}
 
 
-      {/* Actions Bar - Simplified, non-sticky to prevent covering fields */}
-      <div className="bg-white border border-stone-100 p-10 flex justify-between items-center shadow-sm">
+      {formError && (
+        <p role="alert" className="text-[12px] text-red-600 bg-red-50 border border-red-100 px-5 py-4">{formError}</p>
+      )}
+
+      {/* Actions bar — sticks to the bottom so Save is always reachable */}
+      <div className="sticky bottom-0 z-30 bg-white/95 backdrop-blur border border-stone-100 px-6 md:px-10 py-5 flex flex-wrap gap-4 justify-between items-center shadow-[0_-8px_24px_rgba(0,0,0,0.04)]">
         <div className="flex items-center gap-8">
           <div className="text-[10px] uppercase tracking-widest text-stone-400">
             Last updated: {initialData?.updatedAt ? new Date(initialData.updatedAt).toLocaleString() : 'Never'}

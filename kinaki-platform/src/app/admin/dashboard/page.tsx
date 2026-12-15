@@ -1,13 +1,15 @@
 import { prisma } from '@/lib/db'
 import Link from 'next/link'
-import { Plus, Folder, MapPin, Image as ImageIcon, Settings, FileText } from 'lucide-react'
+import { Plus, Folder, MapPin, Image as ImageIcon, Settings, FileText, Box } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export default async function AdminDashboard() {
-  const [projectCount, pinCount, mediaCount, recentProjects] = await Promise.all([
+  const [projectCount, draftCount, modelCount, pinCount, mediaCount, recentProjects] = await Promise.all([
     prisma.project.count(),
+    prisma.project.count({ where: { status: 'draft' } }),
+    prisma.project.count({ where: { modelLat: { not: null } } }),
     prisma.pin.count(),
     prisma.media.count(),
     prisma.project.findMany({
@@ -26,6 +28,8 @@ export default async function AdminDashboard() {
 
   const stats = [
     { label: 'Projects', value: projectCount, icon: Folder },
+    { label: 'Drafts', value: draftCount, icon: FileText },
+    { label: '3D on Map', value: modelCount, icon: Box },
     { label: 'Map Pins', value: pinCount, icon: MapPin },
     { label: 'Media Assets', value: mediaCount, icon: ImageIcon },
   ]
@@ -36,7 +40,7 @@ export default async function AdminDashboard() {
         <div className="flex justify-between items-end">
           <div className="space-y-2">
             <h1 className="text-4xl font-extralight text-stone-900 tracking-tight leading-none">Studio Overview</h1>
-            <p className="text-stone-400 text-[10px] uppercase tracking-[0.4em] font-light">KINAKI Architectural Visibility Plattform</p>
+            <p className="text-stone-400 text-[10px] uppercase tracking-[0.4em] font-light">KINAKI Studio Admin</p>
           </div>
         </div>
         <div className="h-px bg-stone-100 w-full" />
@@ -44,9 +48,9 @@ export default async function AdminDashboard() {
 
 
       {/* Stats Grid */}
-      <div className="grid md:grid-cols-3 gap-10">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6">
         {stats.map((stat) => (
-          <div key={stat.label} className="bg-white border border-stone-100 p-10 flex flex-col gap-6 group hover:border-stone-900/10 transition-all duration-500">
+          <div key={stat.label} className="bg-white border border-stone-100 p-6 md:p-8 flex flex-col gap-6 group hover:border-stone-900/10 transition-all duration-500">
             <div className="flex justify-between items-start">
               <div className="p-3 bg-stone-50 rounded-sm group-hover:bg-stone-900 group-hover:text-white transition-colors duration-500">
                 <stat.icon size={20} className="text-stone-400 group-hover:text-white" />
@@ -82,7 +86,7 @@ export default async function AdminDashboard() {
                 <div className="flex items-center gap-6">
                   <div className="text-right hidden sm:block">
                     <p className="text-[10px] uppercase tracking-widest text-stone-300">Updated</p>
-                    <p className="text-[11px] text-stone-500 font-light">{new Date(project.updatedAt).toLocaleDateString()}</p>
+                    <p className="text-[11px] text-stone-500 font-light">{new Date(project.updatedAt).toLocaleDateString('en-GB')}</p>
                   </div>
                   <div className={`w-2 h-2 rounded-full ${project.status === 'published' ? 'bg-green-400' : 'bg-amber-400'}`} title={project.status} />
                 </div>
