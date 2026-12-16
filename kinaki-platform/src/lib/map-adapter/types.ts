@@ -61,6 +61,8 @@ export interface MapAdapter {
   getCamera(): CameraState
   flyToCamera(camera: Partial<CameraState> & { center: LngLat }, options?: object): void
   stopMotion(): void
+  /** Select (recolour) the basemap building at a point; null clears. False = nothing found yet. */
+  highlightBuildingAt(coords: LngLat | null): boolean
   /** Add a GLB model as a 3D layer. Returns a handle, or null when the map is not ready. */
   addModel(
     placement: import('./model-layer').ModelPlacement,

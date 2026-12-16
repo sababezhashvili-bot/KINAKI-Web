@@ -60,7 +60,7 @@ export default function Navbar() {
   return (
     <>
       <nav 
-        className="fixed top-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-md border-b border-stone-100 flex items-center justify-between h-12 px-5 md:px-8"
+        className="fixed top-0 left-0 right-0 z-40 bg-white border-b border-stone-100 flex items-center justify-between h-12 px-5 md:px-8"
         aria-label="Main navigation"
       >
         {/* Logo */}

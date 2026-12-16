@@ -17,6 +17,9 @@ class MapboxAdapterClass implements MapAdapter {
     return MapboxAdapterClass.instance
   }
 
+  private terrainEnabled = false
+  private highlighted: any | null = null
+
   private eventQueue: Array<{ event: string, handler: (e?: unknown) => void }> = []
 
   async init(options: MapOptions) {
@@ -58,8 +61,10 @@ class MapboxAdapterClass implements MapAdapter {
       style: options.style || 'mapbox://styles/mapbox/light-v11',
       center: [options.center.lng, options.center.lat],
       zoom: options.zoom,
-      antialias: true,
+      // MSAA on a retina canvas quadruples fill cost for little visible gain
+      antialias: (window.devicePixelRatio || 1) < 2,
       attributionControl: false,
+      fadeDuration: 150,
       dragRotate: true,
       touchZoomRotate: true,
     })
@@ -77,11 +82,62 @@ class MapboxAdapterClass implements MapAdapter {
           'maxzoom': 14
         })
       }
+      this.applyPerformanceDefaults()
     })
 
     // Expose to window
     if (typeof window !== 'undefined') {
       ;(window as any).kinakiAdapter = this
+    }
+  }
+
+  /**
+   * The studio style imports Mapbox Standard, which ships with 3D terrain on.
+   * Terrain re-renders every layer into drape textures each frame and was the
+   * main cause of the map stuttering — keep it off unless the user asks for it.
+   */
+  private applyPerformanceDefaults() {
+    const map = this._map
+    if (!map) return
+    try {
+      if (!this.terrainEnabled && map.getTerrain?.()) map.setTerrain(null)
+    } catch {}
+    const config: Record<string, unknown> = {
+      showPointOfInterestLabels: false,
+      showTransitLabels: false,
+      showLandmarkIcons: false,
+      colorBuildingSelect: '#1c1917',
+    }
+    Object.entries(config).forEach(([key, value]) => {
+      try { map.setConfigProperty('basemap', key, value) } catch {}
+    })
+  }
+
+  /**
+   * Mark the real-world building under `coords` as selected (it changes colour),
+   * or clear the current selection with null. Returns false when no building is
+   * rendered at that point yet — callers can retry once tiles have loaded.
+   */
+  highlightBuildingAt(coords: LngLat | null): boolean {
+    const map = this._map
+    if (!map) return false
+    if (this.highlighted) {
+      try { map.setFeatureState(this.highlighted, { select: false }) } catch {}
+      this.highlighted = null
+    }
+    if (!coords) return true
+    try {
+      const point = map.project([coords.lng, coords.lat])
+      const features = map.queryRenderedFeatures(point, {
+        target: { featuresetId: 'buildings', importId: 'basemap' },
+      })
+      const building = features?.[0]
+      if (!building) return false
+      map.setFeatureState(building, { select: true })
+      this.highlighted = building
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -271,12 +327,15 @@ class MapboxAdapterClass implements MapAdapter {
 
   setTerrain(enabled: boolean) {
     if (!this._map) return
+    const was = this.terrainEnabled
+    this.terrainEnabled = enabled
     if (enabled) {
       this._map.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 })
-      this.setPitch(45)
+      if (!was) this.setPitch(45)
     } else {
-      this._map.setTerrain(null as any)
-      this.setPitch(0)
+      try { this._map.setTerrain(null as any) } catch {}
+      // Only level the camera when the user actually switched terrain off
+      if (was) this.setPitch(0)
     }
   }
 
@@ -369,6 +428,8 @@ class MapboxAdapterClass implements MapAdapter {
     this.markers.clear()
     this._map?.remove()
     this._map = null
+    this.highlighted = null
+    this.terrainEnabled = false
     this.eventQueue = []
   }
 

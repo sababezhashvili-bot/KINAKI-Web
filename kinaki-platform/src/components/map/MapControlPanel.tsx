@@ -40,7 +40,6 @@ export default function MapControlPanel({
       // Periodic check for global adapter if prop is missing
       const adapterCheck = setInterval(() => {
         if (typeof window !== 'undefined' && (window as any).kinakiAdapter) {
-          console.log('[MapControlPanel] Found global kinakiAdapter')
           clearInterval(adapterCheck)
           // Trigger a re-render or sync
           setActiveLayers(prev => ({ ...prev })) 
@@ -55,7 +54,6 @@ export default function MapControlPanel({
       const currentAdapter = internalAdapter || (typeof window !== 'undefined' ? (window as any).kinakiAdapter : null)
       if (!isMounted || !currentAdapter || !currentAdapter.isStyleLoaded()) return
       
-      console.log('[MapControlPanel] Style loaded, syncing layers...')
       LAYER_REGISTRY.forEach(layer => {
         const active = activeLayers[layer.id]
         if (layer.id === 'terrain') {
@@ -106,7 +104,6 @@ export default function MapControlPanel({
       const layer = LAYER_REGISTRY.find(l => l.id === layerId)
       if (!layer) return
 
-      console.log(`[MapControlPanel] Toggling layer: ${layerId} -> ${newValue}`)
 
       // Apply to map
       if (layer.id === 'terrain') {

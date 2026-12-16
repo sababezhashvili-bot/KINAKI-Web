@@ -57,9 +57,15 @@ export default function KinakiMap({
     const adapter = adapterRef.current
     let active = true // guard against stale callbacks after unmount
 
+    // Only re-render React when the zoom changed enough to alter the scale bar —
+    // updating state on every camera frame made panning and flying stutter.
+    let lastZoom = -1
     const updateZoom = () => {
       if (!active) return
-      setCurrentZoom(adapter.getZoom())
+      const z = adapter.getZoom()
+      if (Math.abs(z - lastZoom) < 0.05) return
+      lastZoom = z
+      setCurrentZoom(z)
     }
 
     const handleResize = () => adapter.resize()
@@ -100,10 +106,7 @@ export default function KinakiMap({
       }
 
       adapter.on('zoom', updateZoom)
-      adapter.on('move', updateZoom)
       adapter.on('moveend', updateZoom)
-      adapter.on('pitchend', updateZoom)
-      adapter.on('rotateend', updateZoom)
 
       adapter.on('error', (e: any) => {
         if (!active) return

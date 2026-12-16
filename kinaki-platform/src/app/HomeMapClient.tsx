@@ -134,6 +134,7 @@ export function HomeMapClient({ projects }: { projects: MapObject[] }) {
     setOrbiting(false)
     modelHandle.current?.remove()
     modelHandle.current = null
+    adapter.highlightBuildingAt(null)
 
     if (!selected) {
       setModelState('none')
@@ -176,7 +177,21 @@ export function HomeMapClient({ projects }: { projects: MapObject[] }) {
 
     if (!hasModel) {
       setModelState('none')
-      return
+      // No uploaded model: mark the real building under the pin once the
+      // camera has landed and its tiles are drawn — it switches colour.
+      let done = false
+      const mark = () => {
+        if (done || token !== focusToken.current) return
+        done = adapter.highlightBuildingAt(target)
+      }
+      const onLanded = () => { mark(); if (!done) adapter.on('idle', mark) }
+      adapter.on('moveend', onLanded)
+      const fallback = setTimeout(mark, 4600)
+      return () => {
+        clearTimeout(fallback)
+        adapter.off('moveend', onLanded)
+        adapter.off('idle', mark)
+      }
     }
 
     setModelState('loading')
@@ -297,7 +312,7 @@ export function HomeMapClient({ projects }: { projects: MapObject[] }) {
         {selected && (
           <div
             className={cn(
-              'absolute z-20 top-16 md:top-auto md:bottom-8 left-1/2 -translate-x-1/2 flex items-stretch bg-white/95 backdrop-blur border border-stone-200 shadow-lg',
+              'absolute z-20 top-16 md:top-auto md:bottom-8 left-1/2 -translate-x-1/2 flex items-stretch bg-white border border-stone-200 shadow-lg',
               !isMobile && 'left-[calc(50%-200px)]'
             )}
           >

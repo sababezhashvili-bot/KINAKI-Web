@@ -62,7 +62,7 @@ export default function ProjectPreviewPanel({ project, hasModel, onClose }: Proj
           <button
             onClick={onClose}
             aria-label="Close project"
-            className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center bg-white/90 backdrop-blur border border-stone-200 hover:border-stone-900 transition-colors"
+            className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center bg-white border border-stone-200 hover:border-stone-900 transition-colors"
           >
             <X size={15} className="text-stone-600" />
           </button>
